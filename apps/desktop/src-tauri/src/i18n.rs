@@ -188,6 +188,38 @@ const TEXTS: &[(&str, [&str; 3])] = &[
         ],
     ),
     (
+        "Als Flatpak kann StarCLX die GNOME-Erweiterung nicht installieren.",
+        [
+            "As a Flatpak, StarCLX cannot install the GNOME extension.",
+            "En Flatpak, StarCLX ne peut pas installer l’extension GNOME.",
+            "Come Flatpak, StarCLX non può installare l’estensione GNOME.",
+        ],
+    ),
+    (
+        "GNOME Shell nicht gefunden",
+        [
+            "GNOME Shell not found",
+            "GNOME Shell introuvable",
+            "GNOME Shell non trovato",
+        ],
+    ),
+    (
+        "GNOME {v} ist zu alt (ab 43)",
+        [
+            "GNOME {v} is too old (43 or newer required)",
+            "GNOME {v} est trop ancien (43 ou plus récent requis)",
+            "GNOME {v} è troppo vecchio (serve 43 o più recente)",
+        ],
+    ),
+    (
+        "Erweiterung nicht gespeichert: {e}",
+        [
+            "Extension not saved: {e}",
+            "Extension non enregistrée : {e}",
+            "Estensione non salvata: {e}",
+        ],
+    ),
+    (
         "StarCLX VIP-Leiste",
         ["StarCLX VIP bar", "StarCLX Barre VIP", "StarCLX Barra VIP"],
     ),
