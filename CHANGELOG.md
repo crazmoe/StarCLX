@@ -1,8 +1,12 @@
 # Änderungen
 
-## 2.2.3 – 2026-12-01
+## 2.2.4 – 2026-12-01
 
 - Sicherheit: Abhängigkeit `cookie` (über Tauri) auf 0.18.3 aktualisiert (RUSTSEC-2026-0594). StarCLX war nicht betroffen, weil die betroffenen „privaten“ verschlüsselten Cookies nicht genutzt werden
+
+## 2.2.3 – 2026-12-01
+
+- Linux mit Wayland ohne layer-shell (z. B. GNOME): StarCLX blieb seit 2.2.1 beim Start bei „Verbinde …“ hängen. Der Stand für die GNOME-Erweiterung wurde ausserhalb des GTK-Hauptthreads geschrieben, das brach die Anmeldung ab. Läuft jetzt immer im Hauptthread
 
 ## 2.2.2 – 2026-12-01
 

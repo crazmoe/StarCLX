@@ -216,8 +216,16 @@ fn state_file() -> Option<PathBuf> {
     )
 }
 
-/// Gewünschten Stand für die Erweiterung schreiben (nur wo sie gebraucht wird)
+/// Gewünschten Stand für die Erweiterung schreiben (nur wo sie gebraucht wird).
+/// Läuft immer im Hauptthread: GTK/GDK (für [`needed`] und die Fenster)
+/// darf nur dort benutzt werden; aus einem anderen Thread bräche der Aufruf
+/// ab und mit ihm z. B. die Anmeldung.
 pub fn write_state(app: &AppHandle) {
+    let app2 = app.clone();
+    let _ = app.run_on_main_thread(move || write_state_now(&app2));
+}
+
+fn write_state_now(app: &AppHandle) {
     if !needed() {
         return;
     }
