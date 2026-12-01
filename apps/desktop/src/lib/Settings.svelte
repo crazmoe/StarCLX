@@ -22,6 +22,7 @@
   import { can } from "./permissions.svelte";
   import { phone } from "./plugins/call/phone.svelte";
   import VipEditor from "./plugins/vip/VipEditor.svelte";
+  import GnomeExtension, { gnomeExt, loadGnomeExt } from "./GnomeExtension.svelte";
 
   type SignalingNumber = { id: string; number: string; suppressed: boolean; read_only: boolean; selected: boolean };
 
@@ -315,6 +316,7 @@
       notice = t("Audiogeräte nicht gelesen: {e}", { e: String(e) });
     }
     invoke<typeof desktop>("desktop_info").then((d) => (desktop = d), () => {});
+    loadGnomeExt();
     invoke<string>("default_download_dir").then((d) => (defaultDownloads = d), () => {});
     try {
       numbers = await invoke<SignalingNumber[]>("signaling_numbers");
@@ -640,8 +642,9 @@
               <option value="favorites">{t("Nur Favoriten")}</option>
             </select>
           </label>
-          <!-- GNOME unter Wayland lässt Fenster nicht andocken (kein layer-shell) -->
-          {#if desktop.windows || !(desktop.wayland && desktop.gnome)}
+          <!-- GNOME unter Wayland lässt Fenster nur mit der Erweiterung andocken (kein layer-shell) -->
+          {#if desktop.wayland && desktop.gnome}<GnomeExtension />{/if}
+          {#if desktop.windows || !(desktop.wayland && desktop.gnome) || gnomeExt.status === "active"}
             <label class="field">
               <span>{t("Schnellwahl am Bildschirmrand")}</span>
               <select bind:value={draft.quick_dock} disabled={lk("quick_dock")}>
@@ -676,7 +679,7 @@
                   </select>
                 </label>
               {/if}
-              {#if desktop.wayland}
+              {#if desktop.wayland && !desktop.gnome}
                 <p class="small muted">{t("Unter Wayland braucht das Andocken gtk-layer-shell (Paket libgtk-layer-shell0, z. B. bei KDE, Sway, Hyprland).")}</p>
               {/if}
             {/if}
@@ -690,7 +693,7 @@
           <Toggle bind:checked={draft.vip_bar} disabled={lk("vip_bar")} label={t("VIP-Leiste am oberen Bildschirmrand zeigen")} />
           <p class="small muted">{t("Eine schmale, feste Leiste mit deinen VIPs und Hinweisen auf ungelesene Chats und verpasste Anrufe. Klick auf ein VIP ruft an, Klick auf ein Abzeichen öffnet Chat oder Rufliste. Eine angedockte Schnellwahl fährt darüber aus.")}</p>
           {#if desktop.wayland && desktop.gnome && !desktop.windows}
-            <p class="small muted">{t("GNOME unter Wayland lässt Fenster nicht an den Rand legen; die Leiste erscheint dort als normales Fenster. In einer X11-Sitzung klappt es.")}</p>
+            <GnomeExtension />
           {:else if desktop.wayland}
             <p class="small muted">{t("Unter Wayland braucht das Andocken gtk-layer-shell (Paket libgtk-layer-shell0, z. B. bei KDE, Sway, Hyprland).")}</p>
           {/if}

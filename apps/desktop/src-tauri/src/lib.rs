@@ -16,6 +16,11 @@ mod flatpak;
 #[cfg(not(target_os = "linux"))]
 #[path = "flatpak_none.rs"]
 mod flatpak;
+#[cfg(target_os = "linux")]
+mod gnome_ext;
+#[cfg(not(target_os = "linux"))]
+#[path = "gnome_ext_none.rs"]
+mod gnome_ext;
 mod i18n;
 mod instances;
 mod log;
@@ -948,6 +953,7 @@ pub fn run() {
             let prefs = settings::load(app.handle()).prefs;
             log::set_verbose(prefs.verbose_log);
             i18n::set_language(&prefs.language);
+            gnome_ext::refresh();
             desktop::apply_window(app.handle(), &prefs);
             desktop::show_on_start(app.handle(), &prefs);
             // Desktop-Anbindung nur im Hauptclient; weitere Instanzen
@@ -1056,6 +1062,8 @@ pub fn run() {
             dock::quick_dock_focus,
             vipbar::vip_open,
             vipbar::vip_watch,
+            gnome_ext::gnome_extension_status,
+            gnome_ext::gnome_extension_install,
             busylight::busylight_info,
             busylight::busylight_test,
             plugins::headset::headset_info,
@@ -1226,6 +1234,7 @@ pub fn run() {
                 support::stop();
                 dock::release(app);
                 vipbar::release(app);
+                gnome_ext::remove_state();
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
                     support::stop_beat(&app).await;

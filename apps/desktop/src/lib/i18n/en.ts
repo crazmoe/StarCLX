@@ -784,5 +784,10 @@ const dict: Record<string, string> = {
   "{n} verpasste Anrufe": "{n} missed calls",
   "{n} ungelesene Nachrichten": "{n} unread messages",
   "Keine VIPs. Hinzufügen unter Einstellungen → Personalisierung → VIP-Leiste.": "No VIPs. Add them under Settings → Personalisation → VIP bar.",
+  "GNOME-Erweiterung „StarCLX-Leisten“ ist aktiv und legt die Leisten an den Bildschirmrand.": "GNOME extension “StarCLX-Leisten” is active and docks the bars to the screen edge.",
+  "GNOME-Erweiterung „StarCLX-Leisten“ ist installiert. Sie wirkt nach dem nächsten Ab- und Anmelden.": "GNOME extension “StarCLX-Leisten” is installed. It takes effect after you log out and back in.",
+  "GNOME mit Wayland lässt Programme ihre Fenster nicht selbst an den Bildschirmrand legen. Das übernimmt die mitgelieferte GNOME-Erweiterung „StarCLX-Leisten“ für VIP-Leiste und Schnellwahl.": "GNOME on Wayland does not let applications dock their windows to the screen edge themselves. The included GNOME extension “StarCLX-Leisten” does this for the VIP bar and quick dial.",
+  "Erweiterung installieren": "Install extension",
+  "Erweiterung einschalten": "Enable extension",
 };
 export default dict;

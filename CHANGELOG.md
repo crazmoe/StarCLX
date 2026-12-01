@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.1 – 2026-12-01
+
+- GNOME mit Wayland: VIP-Leiste und angedockte Schnellwahl bleiben jetzt auch dort am Bildschirmrand, scharf und ohne XWayland. Das übernimmt die mitgelieferte GNOME-Erweiterung „StarCLX-Leisten“: In den Einstellungen (Personalisierung → VIP-Leiste bzw. Darstellung) auf „Erweiterung installieren“ klicken, dann einmal ab- und wieder anmelden. Die Erweiterung legt die Leisten an den Rand, hält sie im Vordergrund und auf allen Arbeitsflächen, reserviert ihren Platz und fährt die Schnellwahl bei Mausberührung aus. StarCLX hält sie bei jedem Start auf dem eigenen Stand. Unterstützt ab GNOME 43; nicht im Flatpak
+- Ohne die Erweiterung erscheint die VIP-Leiste unter GNOME-Wayland mit Titelleiste, damit man sie verschieben kann
+
 ## 2.2.0 – 2026-12-01
 
 - Neu: **VIP-Leiste**. Eine schmale, feste Leiste am oberen Bildschirmrand (36 px, fährt nie ein) mit selbst gewählten VIPs: Kollegen, Gruppen oder beliebige Rufnummern, als Symbol mit Bild oder Initialen und farbigem Ring für den Telefonstatus (frei, im Gespräch, klingelt, Bitte nicht stören). Klick ruft an, holt einen klingelnden Anruf heran oder macht im Gespräch eine Rückfrage. Abzeichen zeigen ungelesene Chat-Nachrichten (blau) und verpasste Anrufe (rot) je VIP; rechts stehen die Zähler für alle Chats und verpassten Anrufe. Ein Klick auf ein Abzeichen öffnet das Hauptfenster im Chat (beim richtigen Gespräch) bzw. in der Rufliste, auch bei „Frei anordnen“

@@ -289,6 +289,14 @@ pub(crate) mod imp {
 
     fn dock_layer(w: &WebviewWindow, left: bool, autohide: bool, width: i32) {
         let Some(lib) = layer_shell() else {
+            // GNOME: Lage, Breite und Einfahren übernimmt die Erweiterung
+            // „StarCLX-Leisten“ (siehe gnome_ext); hier nur das Fenster vorbereiten
+            let _ = w.set_decorations(false);
+            let _ = w.set_skip_taskbar(true);
+            let _ = w.set_always_on_top(true);
+            let _ = w.set_min_size(None::<PhysicalSize<u32>>);
+            let _ = w.show();
+            crate::gnome_ext::write_state(w.app_handle());
             return;
         };
         let Ok(gw) = w.gtk_window() else {
@@ -430,6 +438,7 @@ pub(crate) mod imp {
             DOCK_HINT.store(false, Ordering::SeqCst);
             let _ = w.destroy();
         }
+        crate::gnome_ext::write_state(app);
     }
 
     pub fn release(_: &AppHandle) {}

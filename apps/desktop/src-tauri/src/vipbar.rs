@@ -34,6 +34,7 @@ pub fn apply(app: &AppHandle, prefs: &Prefs) {
             let _ = w.destroy();
         }
         *RECT.lock().unwrap() = None;
+        crate::gnome_ext::write_state(app);
         // Die Schnellwahl darf den Platz oben wieder freigeben
         if crate::dock::docked() {
             crate::dock::place(app);
@@ -225,9 +226,16 @@ mod imp {
         };
         let height = super::HEIGHT as i32;
         let Some(lib) = layer_shell() else {
-            // GNOME unter Wayland: normales Fenster, so gut es geht
-            let _ = w.set_size(tauri::LogicalSize::new(800.0, super::HEIGHT));
+            // GNOME unter Wayland: Lage übernimmt die Erweiterung
+            // „StarCLX-Leisten“ (siehe gnome_ext); ohne sie ein normales Fenster
+            // Ohne Erweiterung mit Titelleiste, damit man sie verschieben kann
+            let ext = crate::gnome_ext::gnome_extension_status() == "active";
+            let _ = w.set_decorations(!ext);
+            if !ext {
+                let _ = w.set_size(tauri::LogicalSize::new(800.0, super::HEIGHT));
+            }
             let _ = w.show();
+            crate::gnome_ext::write_state(w.app_handle());
             return;
         };
         let win = gw.as_ptr() as *mut c_void;

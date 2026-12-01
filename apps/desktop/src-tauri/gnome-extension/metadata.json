@@ -1,0 +1,8 @@
+{
+  "uuid": "@UUID@",
+  "name": "StarCLX-Leisten",
+  "description": "Legt die VIP-Leiste und die angedockte Schnellwahl von StarCLX unter GNOME (Wayland) an den Bildschirmrand. Wird von StarCLX installiert und aktualisiert.",
+  "shell-version": @SHELL@,
+  "url": "https://github.com/crazmoe/StarCLX",
+  "version-name": "@VERSION@"
+}

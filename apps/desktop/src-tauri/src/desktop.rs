@@ -171,6 +171,7 @@ pub fn desktop_info() -> DesktopInfo {
 pub fn apply_window(app: &AppHandle, prefs: &Prefs) {
     crate::dock::apply(app, prefs);
     crate::vipbar::apply(app, prefs);
+    crate::gnome_ext::write_state(app);
     let Some(w) = app.get_webview_window("main") else {
         return;
     };
@@ -549,7 +550,7 @@ const MEDIA_KEYS: &str = "org.gnome.settings-daemon.plugins.media-keys";
 const KEYBINDING_DIR: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings";
 
 #[cfg(target_os = "linux")]
-fn gsettings(args: &[&str]) -> Result<String, String> {
+pub(crate) fn gsettings(args: &[&str]) -> Result<String, String> {
     let out = crate::flatpak::host_command("gsettings")
         .args(args)
         .output()
@@ -562,13 +563,13 @@ fn gsettings(args: &[&str]) -> Result<String, String> {
 
 /// GVariant-Zeichenkette
 #[cfg(target_os = "linux")]
-fn quote(s: &str) -> String {
+pub(crate) fn quote(s: &str) -> String {
     format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
 /// Pfade aus einer GVariant-Liste wie `['/a/', '/b/']` oder `@as []`
 #[cfg(target_os = "linux")]
-fn parse_list(s: &str) -> Vec<String> {
+pub(crate) fn parse_list(s: &str) -> Vec<String> {
     s.split('\'')
         .skip(1)
         .step_by(2)

@@ -1117,6 +1117,8 @@ pub fn apply_titles(app: &AppHandle) {
     if let Some(tray) = app.tray_by_id(&tray_id()) {
         let _ = tray.set_tooltip(Some(titles.tooltip));
     }
+    // Die GNOME-Erweiterung findet die Leisten über ihren Titel
+    crate::gnome_ext::write_state(app);
 }
 
 struct Titles {
