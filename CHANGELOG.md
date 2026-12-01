@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.3 – 2026-12-01
+
+- Linux mit Wayland ohne layer-shell (z. B. GNOME): StarCLX blieb seit 2.2.1 beim Start bei „Verbinde …“ hängen. Der Stand für die GNOME-Erweiterung wurde ausserhalb des GTK-Hauptthreads geschrieben, das brach die Anmeldung ab. Läuft jetzt immer im Hauptthread
+
 ## 2.2.2 – 2026-12-01
 
 - VIP-Leiste gilt jetzt pro Konto: Ein- und Ausschalten und die VIPs gehören zum jeweiligen Konto. Ein Konto ohne eigene VIP-Einstellungen beginnt ohne VIP-Leiste und ohne VIPs, statt die des vorigen Kontos zu übernehmen. Beim Kontowechsel erscheint oder verschwindet die Leiste sofort
