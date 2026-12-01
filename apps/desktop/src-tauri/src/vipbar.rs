@@ -300,6 +300,12 @@ mod imp {
             gw.set_type_hint(gtk::gdk::WindowTypeHint::Dock);
             gw.set_accept_focus(false);
         }
+        // Gleich hier anlegen: `w.show()` wirkt erst später in der
+        // Ereignisschleife. Ohne GDK-Fenster fehlte beim ersten Anlegen der
+        // freigehaltene Platz (unten), bis die Leiste ein zweites Mal kam.
+        if let Ok(gw) = w.gtk_window() {
+            gw.realize();
+        }
         let _ = w.set_size(PhysicalSize::new((x1 - x0).max(1) as u32, h as u32));
         let _ = w.set_position(PhysicalPosition::new(x0, y));
         let _ = w.show();
