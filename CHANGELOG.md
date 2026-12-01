@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.3 – 2026-12-01
+
+- Sicherheit: Abhängigkeit `cookie` (über Tauri) auf 0.18.3 aktualisiert (RUSTSEC-2026-0594). StarCLX war nicht betroffen, weil die betroffenen „privaten“ verschlüsselten Cookies nicht genutzt werden
+
 ## 2.2.2 – 2026-12-01
 
 - VIP-Leiste gilt jetzt pro Konto: Ein- und Ausschalten und die VIPs gehören zum jeweiligen Konto. Ein Konto ohne eigene VIP-Einstellungen beginnt ohne VIP-Leiste und ohne VIPs, statt die des vorigen Kontos zu übernehmen. Beim Kontowechsel erscheint oder verschwindet die Leiste sofort
