@@ -772,5 +772,17 @@ const dict: Record<string, string> = {
   "Zuletzt gesendet": "Inviati di recente",
   "Fehlerbericht an den Support gesendet ({id})": "Segnalazione di errore inviata al supporto ({id})",
   "Deine Firma sammelt Fehlerberichte dieser App auf {host}, ohne Gesprächsinhalte und mit unkenntlich gemachten Nummern und Namen. Mehr unter Einstellungen → Protokoll.": "La tua azienda raccoglie le segnalazioni di errore di questa app su {host}, senza contenuto delle chiamate e con numeri e nomi resi irriconoscibili. Altro in Impostazioni → Registro.",
+  "VIP-Leiste": "Barra VIP",
+  "VIP-Leiste am oberen Bildschirmrand zeigen": "Mostra la barra VIP sul bordo superiore dello schermo",
+  "Eine schmale, feste Leiste mit deinen VIPs und Hinweisen auf ungelesene Chats und verpasste Anrufe. Klick auf ein VIP ruft an, Klick auf ein Abzeichen öffnet Chat oder Rufliste. Eine angedockte Schnellwahl fährt darüber aus.": "Una barra sottile e fissa con i tuoi VIP e indicazioni su chat non lette e chiamate perse. Un clic su un VIP lo chiama, un clic su un badge apre la chat o il registro chiamate. Una selezione rapida agganciata si apre sopra di essa.",
+  "GNOME unter Wayland lässt Fenster nicht an den Rand legen; die Leiste erscheint dort als normales Fenster. In einer X11-Sitzung klappt es.": "GNOME con Wayland non consente di agganciare le finestre al bordo; lì la barra appare come una finestra normale. In una sessione X11 funziona.",
+  "{name} ist schon VIP.": "{name} è già VIP.",
+  "Noch keine VIPs.": "Ancora nessun VIP.",
+  "Benutzer oder Gruppe": "Utente o gruppo",
+  "Name suchen …": "Cerca nome …",
+  "Name (optional)": "Nome (facoltativo)",
+  "{n} verpasste Anrufe": "{n} chiamate perse",
+  "{n} ungelesene Nachrichten": "{n} messaggi non letti",
+  "Keine VIPs. Hinzufügen unter Einstellungen → Personalisierung → VIP-Leiste.": "Nessun VIP. Aggiungili in Impostazioni → Personalizzazione → Barra VIP.",
 };
 export default dict;

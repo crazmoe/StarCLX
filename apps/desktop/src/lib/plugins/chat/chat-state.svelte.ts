@@ -1,6 +1,6 @@
 // Gemeinsamer Stand des Chats (auch für das Ungelesen-Abzeichen am Reiter).
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { locale } from "../../i18n.svelte";
 
 export type ChatClient = { resource: string; name: string; files: boolean | null };
@@ -73,6 +73,16 @@ export function initChat() {
       chat.unread[tr.peer] = (chat.unread[tr.peer] ?? 0) + 1;
     }
   });
+  // Ungelesen auch an die VIP-Leiste melden (eigenes Fenster)
+  const report = () => {
+    emit("chat-unread", $state.snapshot(chat.unread));
+  };
+  $effect.root(() => {
+    $effect(() => {
+      report();
+    });
+  });
+  listen("chat-unread-query", report);
   invoke<ChatStatus>("chat_status").then((s) => (chat.status = s));
   invoke<ChatTransfer[]>("chat_transfers").then((list) => {
     for (const tr of list) chat.transfers[tr.id] = tr;

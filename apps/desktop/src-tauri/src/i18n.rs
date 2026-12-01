@@ -188,6 +188,10 @@ const TEXTS: &[(&str, [&str; 3])] = &[
         ],
     ),
     (
+        "StarCLX VIP-Leiste",
+        ["StarCLX VIP bar", "StarCLX Barre VIP", "StarCLX Barra VIP"],
+    ),
+    (
         "StarCLX – Anmelden",
         [
             "StarCLX – Sign in",

@@ -21,6 +21,7 @@
   import { avatarOf, fkeys } from "./plugins/fkeys/fkeys.svelte";
   import { can } from "./permissions.svelte";
   import { phone } from "./plugins/call/phone.svelte";
+  import VipEditor from "./plugins/vip/VipEditor.svelte";
 
   type SignalingNumber = { id: string; number: string; suppressed: boolean; read_only: boolean; selected: boolean };
 
@@ -84,6 +85,7 @@
   type Item = { id: string; icon: IconName; label: string };
   const personalSections: Item[] = $derived(([
     { id: "appearance", icon: "workspace", label: t("Darstellung") },
+    { id: "vip", icon: "star", label: t("VIP-Leiste") },
     { id: "fkeys", icon: "dialpad", label: t("Funktionstasten") },
     { id: "hotkeys", icon: "dialpad", label: t("Hotkeys") },
     { id: "integration", icon: "call", label: t("Desktop-Integration") },
@@ -679,6 +681,20 @@
               {/if}
             {/if}
           {/if}
+        </div>
+      </section>
+
+      <section id="vip">
+        <h3>{t("VIP-Leiste")}</h3>
+        <div class="card">
+          <Toggle bind:checked={draft.vip_bar} disabled={lk("vip_bar")} label={t("VIP-Leiste am oberen Bildschirmrand zeigen")} />
+          <p class="small muted">{t("Eine schmale, feste Leiste mit deinen VIPs und Hinweisen auf ungelesene Chats und verpasste Anrufe. Klick auf ein VIP ruft an, Klick auf ein Abzeichen öffnet Chat oder Rufliste. Eine angedockte Schnellwahl fährt darüber aus.")}</p>
+          {#if desktop.wayland && desktop.gnome && !desktop.windows}
+            <p class="small muted">{t("GNOME unter Wayland lässt Fenster nicht an den Rand legen; die Leiste erscheint dort als normales Fenster. In einer X11-Sitzung klappt es.")}</p>
+          {:else if desktop.wayland}
+            <p class="small muted">{t("Unter Wayland braucht das Andocken gtk-layer-shell (Paket libgtk-layer-shell0, z. B. bei KDE, Sway, Hyprland).")}</p>
+          {/if}
+          <VipEditor bind:list={draft.vips} disabled={lk("vips")} />
         </div>
       </section>
 

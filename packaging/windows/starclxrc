@@ -88,6 +88,10 @@
 # Gespräch auf Kollegen ziehen: leer = Rückfrage, direct = direkt vermitteln, ask = jedes Mal fragen
 #drag_transfer=
 
+## VIP-Leiste
+# feste Leiste am oberen Bildschirmrand mit VIPs, ungelesenen Chats und verpassten Anrufen
+#vip_bar=false
+
 ## URL oder Programm bei Anruf (Liste, JSON)
 # trigger: ringing, answered oder outgoing; $(callerid) steht für die Rufnummer
 #call_actions=[{"enabled":true,"trigger":"ringing","filter":"","external_only":true,"target":"https://crm.firma.ch/suche?nr=$(callerid)"}]

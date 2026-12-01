@@ -24,7 +24,7 @@
   import { initVoicemail, loadVoicemails, unheard, voicemail } from "#lib/plugins/voicemail/voicemail-state.svelte.ts";
   import { initRecordings, loadRecordings, recordings } from "#lib/plugins/recordings/recordings-state.svelte.ts";
   import { initNextcloud } from "#lib/plugins/nextcloud/nextcloud.svelte.ts";
-  import { initChat, unreadTotal } from "#lib/plugins/chat/chat-state.svelte.ts";
+  import { initChat, openConversation, unreadTotal } from "#lib/plugins/chat/chat-state.svelte.ts";
   import Icon, { type IconName } from "#lib/Icon.svelte";
   import Settings from "#lib/Settings.svelte";
   import MeMenu from "#lib/MeMenu.svelte";
@@ -129,6 +129,11 @@
       listen<{ id: string }>("support-sent", (e) => { phone.notice = t("Fehlerbericht an den Support gesendet ({id})", { id: e.payload.id }); }),
       listen<{ action: string; text: string | null }>("hotkey", (e) => hotkey(e.payload.action, e.payload.text)),
       listen("dial-request", takeDialRequest),
+      // VIP-Leiste: Abzeichen angeklickt → Chat bzw. Rufliste zeigen
+      listen<{ tab: string; peer: string | null }>("vip-open", (e) => {
+        window.dispatchEvent(new CustomEvent("show-tab", { detail: e.payload.tab }));
+        if (e.payload.peer) openConversation(e.payload.peer);
+      }),
       // Nach dem Standby: Voicemails neu holen (Funktionstasten und
       // Umleitungen hören selbst auf "resumed" bzw. "reach-changed")
       listen("resumed", () => { if (session) { loadPermissions(); loadVoicemails(); loadRecordings(); loadConferences(); } }),
@@ -155,6 +160,15 @@
     const showTab = (e: Event) => {
       const id = (e as CustomEvent<string>).detail as Tab;
       if (tabs.some((x) => x.id === id)) tab = id;
+      // Frei angeordnet: in eine Ansicht wechseln, die die Kachel zeigt,
+      // sonst die Kachel in der aktuellen Ansicht einblenden
+      if (!free || tabOff(id)) return;
+      const shows = (v: View) => v.tiles.some((x) => x.id === id && x.visible);
+      if (cur && shows(cur)) return;
+      const other = views.find(shows);
+      if (other) return selectView(other.id);
+      const tile = cur?.tiles.find((x) => x.id === id);
+      if (tile) tile.visible = true;
     };
     window.addEventListener("show-tab", showTab);
     return () => {

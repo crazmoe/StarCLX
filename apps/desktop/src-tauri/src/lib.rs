@@ -30,6 +30,7 @@ mod shortcuts;
 #[path = "shortcuts_win.rs"]
 mod shortcuts;
 mod support;
+mod vipbar;
 mod wake;
 mod zoom;
 
@@ -226,6 +227,7 @@ async fn set_session(app: &AppHandle, session: Option<Session>) {
         let after = settings::load(app);
         if after.prefs != before.prefs {
             let _ = app.emit_to("quick", "prefs-saved", ());
+            let _ = app.emit_to("vip", "prefs-saved", ());
         }
         plugins::nextcloud::account_switched(app, before.nextcloud);
     }
@@ -365,6 +367,7 @@ async fn save_prefs(
     bus::publish(&app, Event::PrefsSaved);
     // Die Schnellwahl zeigt je nach Einstellung andere Tasten
     let _ = app.emit_to("quick", "prefs-saved", ());
+    let _ = app.emit_to("vip", "prefs-saved", ());
     desktop::apply_window(&app, &prefs);
     if old.quick_dock != prefs.quick_dock {
         relabel(&app, state.session.lock().await.as_ref());
@@ -1051,6 +1054,8 @@ pub fn run() {
             quick_hide,
             dock::quick_dock_expand,
             dock::quick_dock_focus,
+            vipbar::vip_open,
+            vipbar::vip_watch,
             busylight::busylight_info,
             busylight::busylight_test,
             plugins::headset::headset_info,
@@ -1220,6 +1225,7 @@ pub fn run() {
                 api.prevent_exit();
                 support::stop();
                 dock::release(app);
+                vipbar::release(app);
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
                     support::stop_beat(&app).await;

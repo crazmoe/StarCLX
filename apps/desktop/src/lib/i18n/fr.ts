@@ -772,5 +772,17 @@ const dict: Record<string, string> = {
   "Zuletzt gesendet": "Envoyés récemment",
   "Fehlerbericht an den Support gesendet ({id})": "Rapport d’erreur envoyé au support ({id})",
   "Deine Firma sammelt Fehlerberichte dieser App auf {host}, ohne Gesprächsinhalte und mit unkenntlich gemachten Nummern und Namen. Mehr unter Einstellungen → Protokoll.": "Votre entreprise collecte les rapports d’erreur de cette application sur {host}, sans contenu d’appel et avec numéros et noms rendus méconnaissables. Plus d’infos sous Paramètres → Journal.",
+  "VIP-Leiste": "Barre VIP",
+  "VIP-Leiste am oberen Bildschirmrand zeigen": "Afficher la barre VIP en haut de l’écran",
+  "Eine schmale, feste Leiste mit deinen VIPs und Hinweisen auf ungelesene Chats und verpasste Anrufe. Klick auf ein VIP ruft an, Klick auf ein Abzeichen öffnet Chat oder Rufliste. Eine angedockte Schnellwahl fährt darüber aus.": "Une barre fine et fixe avec vos VIP et des indications de chats non lus et d’appels manqués. Un clic sur un VIP l’appelle, un clic sur un badge ouvre le chat ou le journal d'appels. Une numérotation rapide ancrée se déploie par-dessus.",
+  "GNOME unter Wayland lässt Fenster nicht an den Rand legen; die Leiste erscheint dort als normales Fenster. In einer X11-Sitzung klappt es.": "GNOME sous Wayland ne permet pas d’ancrer des fenêtres au bord ; la barre y apparaît comme une fenêtre normale. Cela fonctionne dans une session X11.",
+  "{name} ist schon VIP.": "{name} est déjà VIP.",
+  "Noch keine VIPs.": "Pas encore de VIP.",
+  "Benutzer oder Gruppe": "Utilisateur ou groupe",
+  "Name suchen …": "Rechercher un nom …",
+  "Name (optional)": "Nom (facultatif)",
+  "{n} verpasste Anrufe": "{n} appels manqués",
+  "{n} ungelesene Nachrichten": "{n} messages non lus",
+  "Keine VIPs. Hinzufügen unter Einstellungen → Personalisierung → VIP-Leiste.": "Aucun VIP. Ajoutez-les sous Paramètres → Personnalisation → Barre VIP.",
 };
 export default dict;
