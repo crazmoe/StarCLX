@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.5 – 2026-12-01
+
+- Linux mit X11: Wurde die VIP-Leiste eingeschaltet, während die Schnellwahl schon angedockt war, hielt sie oben keinen Platz frei und verdeckte die Titelleisten anderer Fenster (erst nach einem Neustart richtig). Die Leiste meldet ihren Platz jetzt schon beim ersten Anlegen an
+
 ## 2.2.4 – 2026-12-01
 
 - Sicherheit: Abhängigkeit `cookie` (über Tauri) auf 0.18.3 aktualisiert (RUSTSEC-2026-0594). StarCLX war nicht betroffen, weil die betroffenen „privaten“ verschlüsselten Cookies nicht genutzt werden
