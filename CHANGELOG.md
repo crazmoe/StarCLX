@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.2.2 – 2026-12-01
+
+- VIP-Leiste gilt jetzt pro Konto: Ein- und Ausschalten und die VIPs gehören zum jeweiligen Konto. Ein Konto ohne eigene VIP-Einstellungen beginnt ohne VIP-Leiste und ohne VIPs, statt die des vorigen Kontos zu übernehmen. Beim Kontowechsel erscheint oder verschwindet die Leiste sofort
+- Hinweis zum Umstieg von 2.2.0/2.2.1: Hat ein Konto die VIPs eines anderen schon übernommen, diese dort einmal unter Einstellungen → Personalisierung → VIP-Leiste entfernen
+
 ## 2.2.1 – 2026-12-01
 
 - GNOME mit Wayland: VIP-Leiste und angedockte Schnellwahl bleiben jetzt auch dort am Bildschirmrand, scharf und ohne XWayland. Das übernimmt die mitgelieferte GNOME-Erweiterung „StarCLX-Leisten“: In den Einstellungen (Personalisierung → VIP-Leiste bzw. Darstellung) auf „Erweiterung installieren“ klicken, dann einmal ab- und wieder anmelden. Die Erweiterung legt die Leisten an den Rand, hält sie im Vordergrund und auf allen Arbeitsflächen, reserviert ihren Platz und fährt die Schnellwahl bei Mausberührung aus. StarCLX hält sie bei jedem Start auf dem eigenen Stand. Unterstützt ab GNOME 43; nicht im Flatpak

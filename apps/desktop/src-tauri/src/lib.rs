@@ -233,6 +233,8 @@ async fn set_session(app: &AppHandle, session: Option<Session>) {
         if after.prefs != before.prefs {
             let _ = app.emit_to("quick", "prefs-saved", ());
             let _ = app.emit_to("vip", "prefs-saved", ());
+            // VIP-Leiste (ein, aus, andere VIPs) und Schnellwahl des neuen Kontos
+            desktop::apply_window(app, &after.prefs);
         }
         plugins::nextcloud::account_switched(app, before.nextcloud);
     }
