@@ -30,8 +30,8 @@ pub struct FkeyState {
     watched: std::sync::Mutex<Watched>,
 }
 
-/// User und Gruppen, deren Präsenz verfolgt wird: aus den Tasten und aus den
-/// Favoriten
+/// User und Gruppen, deren Präsenz verfolgt wird: aus den Tasten, den
+/// Favoriten und der VIP-Leiste
 #[derive(Default)]
 struct Watched {
     me: String,
@@ -39,6 +39,8 @@ struct Watched {
     key_groups: Vec<String>,
     fav_users: Vec<String>,
     fav_groups: Vec<String>,
+    vip_users: Vec<String>,
+    vip_groups: Vec<String>,
 }
 
 /// Präsenz für alle verfolgten User und Gruppen (neu) starten
@@ -46,13 +48,25 @@ async fn restart_presence(app: &AppHandle, hub: sf_onehub::OneHub) {
     let fk = app.state::<FkeyState>();
     let (me, users, groups) = {
         let w = fk.watched.lock().unwrap();
-        let mut users: Vec<String> = w.key_users.iter().chain(&w.fav_users).cloned().collect();
+        let mut users: Vec<String> = w
+            .key_users
+            .iter()
+            .chain(&w.fav_users)
+            .chain(&w.vip_users)
+            .cloned()
+            .collect();
         if !w.me.is_empty() {
             users.push(w.me.clone());
         }
         users.sort();
         users.dedup();
-        let mut groups: Vec<String> = w.key_groups.iter().chain(&w.fav_groups).cloned().collect();
+        let mut groups: Vec<String> = w
+            .key_groups
+            .iter()
+            .chain(&w.fav_groups)
+            .chain(&w.vip_groups)
+            .cloned()
+            .collect();
         groups.sort();
         groups.dedup();
         (w.me.clone(), users, groups)
@@ -86,6 +100,25 @@ pub async fn watch_favorites(
         }
         w.fav_users = users;
         w.fav_groups = groups;
+    }
+    restart_presence(app, hub).await;
+}
+
+/// Die VIPs haben sich geändert: deren Kollegen und Gruppen mitverfolgen
+pub async fn watch_vips(
+    app: &AppHandle,
+    hub: sf_onehub::OneHub,
+    users: Vec<String>,
+    groups: Vec<String>,
+) {
+    {
+        let fk = app.state::<FkeyState>();
+        let mut w = fk.watched.lock().unwrap();
+        if w.vip_users == users && w.vip_groups == groups {
+            return;
+        }
+        w.vip_users = users;
+        w.vip_groups = groups;
     }
     restart_presence(app, hub).await;
 }

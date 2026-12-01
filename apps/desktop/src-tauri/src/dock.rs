@@ -30,7 +30,7 @@ static MONITOR: Mutex<String> = Mutex::new(String::new());
 static EXPAND_DELAY: AtomicU32 = AtomicU32::new(1000);
 
 /// Bildschirm zum Andocken: der gewählte, sonst der Hauptbildschirm
-fn pick_monitor(w: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
+pub(crate) fn pick_monitor(w: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
     let name = MONITOR.lock().unwrap().clone();
     if !name.is_empty()
         && let Some(m) = w
@@ -136,7 +136,7 @@ pub fn quick_dock_expand(app: AppHandle, open: bool) {
 }
 
 #[cfg(target_os = "linux")]
-mod imp {
+pub(crate) mod imp {
     use gtk::glib::object::ObjectType;
     use gtk::prelude::*;
     use libloading::{Library, Symbol};
@@ -171,7 +171,7 @@ mod imp {
     /// mit „immer im Vordergrund“) schieben sich darüber, und ein einfaches
     /// Anheben ignoriert der Fenstermanager, solange ein anderes Programm aktiv
     /// ist. Das Umschalten von „über anderen“ hebt das Fenster dagegen an.
-    fn raise(w: &WebviewWindow) {
+    pub(crate) fn raise(w: &WebviewWindow) {
         let Ok(gw) = w.gtk_window() else {
             return;
         };
@@ -184,7 +184,7 @@ mod imp {
 
     /// X11: gerade aktives Fenster (_NET_ACTIVE_WINDOW). gtk-rs bindet die
     /// veraltete GDK-Funktion nicht mehr, darum direkt über die C-Schnittstelle.
-    fn active_window() -> Option<gtk::gdk::Window> {
+    pub(crate) fn active_window() -> Option<gtk::gdk::Window> {
         use gtk::glib::translate::{ToGlibPtr, from_glib_full};
         let screen = gtk::gdk::Screen::default()?;
         unsafe {
@@ -253,12 +253,12 @@ mod imp {
     }
 
     /// GTK läuft über X11 (auch XWayland, z. B. mit GDK_BACKEND=x11)
-    fn x11() -> bool {
+    pub(crate) fn x11() -> bool {
         gtk::gdk::Display::default().is_some_and(|d| d.type_().name() == "GdkX11Display")
     }
 
     /// gtk-layer-shell, wenn installiert und vom Compositor unterstützt
-    fn layer_shell() -> Option<&'static Library> {
+    pub(crate) fn layer_shell() -> Option<&'static Library> {
         static LIB: OnceLock<Option<Library>> = OnceLock::new();
         LIB.get_or_init(|| {
             let lib = unsafe { Library::new("libgtk-layer-shell.so.0") }.ok()?;
@@ -370,20 +370,14 @@ mod imp {
         let s = *mon.size();
         let area = mon.work_area();
         let x = if left { m.x } else { m.x + s.width as i32 - px };
-        let _ = w.set_size(PhysicalSize::new(px as u32, area.size.height));
-        let _ = w.set_position(PhysicalPosition::new(x, area.position.y));
+        // Über die VIP-Leiste hinauf: Die Schnellwahl liegt beim Ausfahren darüber
+        let (top, height) = crate::vipbar::extend_up(&mon, area.position.y, area.size.height);
+        let _ = w.set_size(PhysicalSize::new(px as u32, height));
+        let _ = w.set_position(PhysicalPosition::new(x, top));
         let _ = w.show();
         raise(w);
         let lg = |v: i32| (v as f64 / scale).round() as i32;
-        *LAST.lock().unwrap() = (
-            (
-                lg(x),
-                lg(area.position.y),
-                lg(px),
-                lg(area.size.height as i32),
-            ),
-            width == WIDTH,
-        );
+        *LAST.lock().unwrap() = ((lg(x), lg(top), lg(px), lg(height as i32)), width == WIDTH);
         watch(w.app_handle());
 
         // Platz freihalten wie ein Panel (Koordinaten relativ zum ganzen Bildschirm)
@@ -442,7 +436,7 @@ mod imp {
 }
 
 #[cfg(windows)]
-mod imp {
+pub(crate) mod imp {
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize};
     use windows::Win32::Foundation::{HWND, POINT, RECT};
@@ -478,7 +472,7 @@ mod imp {
     /// Leiste zuoberst legen, ohne ihr den Fokus zu geben. Das einmal gesetzte
     /// „immer im Vordergrund“ reicht nicht: Andere Programme, die selbst
     /// zuoberst liegen wollen, schieben sich sonst darüber.
-    fn raise(hwnd: HWND) {
+    pub(crate) fn raise(hwnd: HWND) {
         let _ = unsafe {
             SetWindowPos(
                 hwnd,
@@ -495,7 +489,7 @@ mod imp {
     /// Fenster der Windows-Oberfläche (Taskleiste, ihre Kontextmenüs und
     /// Sprunglisten, Startmenü, Suche, Infobereich, Desktop): Wird eines davon
     /// aktiv, die Leiste nicht darüber legen, sonst verdeckt sie deren Menüs.
-    fn shell_window(hwnd: HWND) -> bool {
+    pub(crate) fn shell_window(hwnd: HWND) -> bool {
         const SHELL: &[&str] = &[
             "Shell_TrayWnd",
             "Shell_SecondaryTrayWnd",
@@ -591,7 +585,7 @@ mod imp {
         });
     }
 
-    fn appbar(hwnd: HWND, edge: u32, rc: RECT, msg: u32) -> RECT {
+    pub(crate) fn appbar(hwnd: HWND, edge: u32, rc: RECT, msg: u32) -> RECT {
         let mut abd = APPBARDATA {
             cbSize: std::mem::size_of::<APPBARDATA>() as u32,
             hWnd: hwnd,
@@ -673,6 +667,10 @@ mod imp {
                 rc.right = m.x + s.width as i32;
                 rc.left = rc.right - width as i32;
             }
+            // Über die VIP-Leiste hinauf: Die Schnellwahl liegt beim Ausfahren darüber
+            let (top, _) =
+                crate::vipbar::extend_up(&mon, rc.top, (rc.bottom - rc.top).max(0) as u32);
+            rc.top = top;
         }
         let _ = w.set_size(PhysicalSize::new(
             (rc.right - rc.left) as u32,
@@ -717,6 +715,25 @@ mod imp {
     pub fn dock(_: &AppHandle, _: &str, _: bool, _: bool) {}
     pub fn undock(_: &AppHandle) {}
     pub fn release(_: &AppHandle) {}
+}
+
+/// Angedockte Schnellwahl wieder über alles legen (nach dem Anheben der
+/// VIP-Leiste, damit die Schnellwahl beim Ausfahren nicht verdeckt wird)
+pub(crate) fn raise_quick(app: &AppHandle) {
+    if !docked() {
+        return;
+    }
+    let Some(w) = app.get_webview_window("quick") else {
+        return;
+    };
+    #[cfg(target_os = "linux")]
+    imp::raise(&w);
+    #[cfg(windows)]
+    if let Ok(raw) = w.hwnd() {
+        imp::raise(windows::Win32::Foundation::HWND(raw.0 as _));
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let _ = w;
 }
 
 /// Beim Beenden aufrufen

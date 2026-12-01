@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.0 – 2026-12-01
+
+- Neu: **VIP-Leiste**. Eine schmale, feste Leiste am oberen Bildschirmrand (36 px, fährt nie ein) mit selbst gewählten VIPs: Kollegen, Gruppen oder beliebige Rufnummern, als Symbol mit Bild oder Initialen und farbigem Ring für den Telefonstatus (frei, im Gespräch, klingelt, Bitte nicht stören). Klick ruft an, holt einen klingelnden Anruf heran oder macht im Gespräch eine Rückfrage. Abzeichen zeigen ungelesene Chat-Nachrichten (blau) und verpasste Anrufe (rot) je VIP; rechts stehen die Zähler für alle Chats und verpassten Anrufe. Ein Klick auf ein Abzeichen öffnet das Hauptfenster im Chat (beim richtigen Gespräch) bzw. in der Rufliste, auch bei „Frei anordnen“
+- Einschalten und VIPs bearbeiten unter Einstellungen → Personalisierung → VIP-Leiste (Suche nach Benutzern und Gruppen der Anlage oder Rufnummer mit Namen, Reihenfolge per Pfeil). Die VIPs gelten pro Konto
+- Die Leiste hält ihren Platz frei wie ein Panel (Linux X11, KDE/Sway/Hyprland mit gtk-layer-shell, Windows als AppBar) und liegt auf demselben Bildschirm wie die angedockte Schnellwahl. Die Schnellwahl bleibt, wie sie ist, und fährt über die VIP-Leiste aus. GNOME unter Wayland erlaubt kein Andocken; dort erscheint die Leiste als normales Fenster
+- Vorgabedatei: `vip_bar=true` schaltet die Leiste ein
+
 ## 2.1.3 – 2026-11-26
 
 - Fehlerberichte an StarDash: Abmelden und Herunterfahren gelten jetzt als sauberes Beenden und lösen keinen Bericht „Letzte Sitzung nicht sauber beendet“ mehr aus. Unter Windows auch, wenn ein Setup StarCLX über den Neustart-Manager schliesst; unter Linux beenden SIGTERM und SIGHUP StarCLX sauber (Softphone wird abgegeben). Beenden über den Task-Manager oder `kill -9` zählt weiter als nicht sauber (#216)

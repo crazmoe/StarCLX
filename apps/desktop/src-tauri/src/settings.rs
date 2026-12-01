@@ -72,6 +72,7 @@ pub const ACCOUNT_PREFS: &[&str] = &[
     "fkey_columns",
     "favorite_flows",
     "quick_content",
+    "vips",
     "nextcloud_folder",
     "nextcloud_link_days",
     "nextcloud_link_password",
@@ -302,6 +303,10 @@ pub struct Prefs {
     /// Gespräch auf einen Kollegen ziehen: leer = Rückfrage, "direct" = direkt
     /// vermitteln, "ask" = nach dem Ablegen fragen
     pub drag_transfer: String,
+    /// VIP-Leiste am oberen Bildschirmrand (fest, immer sichtbar)
+    pub vip_bar: bool,
+    /// VIPs der Leiste (Kollegen, Gruppen, Rufnummern); gehört der Oberfläche
+    pub vips: serde_json::Value,
     pub hotkeys: crate::desktop::Hotkeys,
     /// Spalten im Funktionstasten-Raster (lokal, wie in Windows)
     pub fkey_columns: u8,
@@ -378,6 +383,8 @@ impl Default for Prefs {
             quick_content: String::new(),
             quick_expand_delay: 1000,
             drag_transfer: String::new(),
+            vip_bar: false,
+            vips: serde_json::Value::Null,
             hotkeys: crate::desktop::Hotkeys::default(),
             fkey_columns: 3,
             workspace: "tabs".into(),

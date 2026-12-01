@@ -67,6 +67,10 @@ export type Prefs = {
   quick_expand_delay: number;
   /** Gespräch auf Kollegen ziehen: "" = Rückfrage, "direct" = direkt vermitteln */
   drag_transfer: "" | "direct" | "ask";
+  /** VIP-Leiste am oberen Bildschirmrand */
+  vip_bar: boolean;
+  /** VIPs der Leiste (pro Konto) */
+  vips: Vip[] | null;
   hotkeys: Hotkeys;
   fkey_columns: number;
   workspace: "tabs" | "free";
@@ -87,6 +91,10 @@ export type Prefs = {
   /** Namen unbekannter Anrufer aus Nextcloud-Kontakten */
   nextcloud_caller_names: boolean;
 };
+
+/** VIP in der VIP-Leiste: Kollege oder Gruppe der Anlage (`id`) oder eine
+ *  Rufnummer; `number` ist die gewählte Nummer */
+export type Vip = { kind: "user" | "group" | "number"; id: string; name: string; number: string };
 
 /** Kachel im freien Arbeitsbereich: Lage in Rasterzellen (12 Spalten) */
 export type Tile = { id: string; x: number; y: number; w: number; h: number; visible: boolean };
