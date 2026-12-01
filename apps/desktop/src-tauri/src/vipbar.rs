@@ -98,7 +98,8 @@ fn span(prefs: &Prefs, mon: &tauri::Monitor) -> (i32, i32) {
 
 /// Oberer Rand für die Leiste: der des Arbeitsbereichs, aber ohne den
 /// Platz, den die Leiste selbst schon freihält (sonst rutschte sie bei jedem
-/// neuen Anlegen um ihre Höhe nach unten)
+/// neuen Anlegen um ihre Höhe nach unten). Windows fragt die AppBar-Lage ab.
+#[cfg(target_os = "linux")]
 fn top_of(mon: &tauri::Monitor) -> i32 {
     let area_y = mon.work_area().position.y;
     match &*RECT.lock().unwrap() {
