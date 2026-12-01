@@ -62,6 +62,10 @@ pub struct Account {
 /// Einstellungen, die jedes Konto für sich hat (Schlüssel wie in `Prefs`).
 /// Geräte, Sprache, Tastenkürzel usw. gehören dem Rechner und bleiben für
 /// alle Konten gleich.
+/// Werte pro Konto, die ein neues Konto nicht vom vorigen übernimmt
+/// (VIPs gehören zur Anlage und zum Benutzer)
+const FRESH_PREFS: &[&str] = &["vip_bar", "vips"];
+
 pub const ACCOUNT_PREFS: &[&str] = &[
     "theme",
     "accent",
@@ -72,6 +76,7 @@ pub const ACCOUNT_PREFS: &[&str] = &[
     "fkey_columns",
     "favorite_flows",
     "quick_content",
+    "vip_bar",
     "vips",
     "nextcloud_folder",
     "nextcloud_link_days",
@@ -167,12 +172,32 @@ impl Settings {
     /// Übernimmt die Werte des aktiven Kontos. Hat es noch keine, behält es
     /// die bisherigen Werte als Ausgangspunkt; die Nextcloud aber nur, wenn
     /// noch kein Konto eigene Werte hat (Umstieg von älteren Versionen: die
-    /// Verbindung bleibt beim zuletzt benutzten Konto).
-    fn apply_own(&mut self) {
+    /// Verbindung bleibt beim zuletzt benutzten Konto). Beim Wechsel
+    /// (`switching`) beginnen die Werte aus [`FRESH_PREFS`], die das Konto
+    /// noch nicht hat, mit dem Standard statt mit denen des vorigen Kontos.
+    fn apply_own(&mut self, switching: bool) {
         let Some(active) = self.active() else {
             return;
         };
-        let Some(own) = active.own.clone() else {
+        if switching {
+            let defaults = serde_json::to_value(Prefs::default()).unwrap_or_default();
+            let mut prefs = serde_json::to_value(&self.prefs).unwrap_or_default();
+            if let Some(map) = prefs.as_object_mut() {
+                for k in FRESH_PREFS {
+                    let own = active
+                        .own
+                        .as_ref()
+                        .is_some_and(|o| o.prefs.contains_key(*k));
+                    if !own && let Some(v) = defaults.get(*k) {
+                        map.insert((*k).to_owned(), v.clone());
+                    }
+                }
+            }
+            if let Ok(p) = serde_json::from_value(prefs) {
+                self.prefs = p;
+            }
+        }
+        let Some(own) = self.active().and_then(|a| a.own.clone()) else {
             if self.accounts.iter().any(|a| a.own.is_some()) {
                 self.nextcloud = None;
             }
@@ -462,7 +487,7 @@ fn with_policy(raw: Option<serde_json::Value>, policy: &crate::policy::Policy) -
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
     settings.prefs = policy.prefs(raw.as_ref().and_then(|v| v.get("prefs")));
-    settings.apply_own();
+    settings.apply_own(false);
     policy.enforce(&mut settings.prefs);
     if let Some(server) = policy.server()
         && (settings.last_server.is_none() || policy.is_locked("server"))
@@ -506,7 +531,7 @@ fn change(s: &mut Settings, f: impl FnOnce(&mut Settings)) {
         s.store_own(key);
     }
     if s.active_key() != before {
-        s.apply_own();
+        s.apply_own(true);
     }
 }
 
@@ -550,6 +575,31 @@ mod tests {
     }
 
     #[test]
+    fn vips_belong_to_one_account() {
+        let mut s: Settings = serde_json::from_str(
+            r#"{"last_server":"https://a","last_user":"u1",
+                "accounts":[{"server":"https://a","user_id":"u1"}],
+                "prefs":{"vip_bar":true,"vips":[{"kind":"number","id":"","name":"X","number":"1"}]}}"#,
+        )
+        .unwrap();
+        s.apply_own(false);
+        assert!(s.prefs.vip_bar);
+        change(&mut s, |s| s.prefs.theme = "dark".into());
+        // Neues Konto: keine VIP-Leiste, keine VIPs vom anderen Konto
+        change(&mut s, |s| s.remember("https://b", "u2", "Ben"));
+        assert!(!s.prefs.vip_bar);
+        assert!(s.prefs.vips.is_null());
+        change(&mut s, |s| s.prefs.vips = serde_json::json!([]));
+        // Zurück: die eigenen
+        change(&mut s, |s| s.remember("https://a", "u1", "Anna"));
+        assert!(s.prefs.vip_bar);
+        assert_eq!(s.prefs.vips[0]["name"], "X");
+        change(&mut s, |s| s.remember("https://b", "u2", "Ben"));
+        assert!(!s.prefs.vip_bar);
+        assert_eq!(s.prefs.vips, serde_json::json!([]));
+    }
+
+    #[test]
     fn layout_and_nextcloud_per_account() {
         let nc = |user: &str| crate::plugins::nextcloud::Account {
             server: "https://cloud".into(),
@@ -564,7 +614,7 @@ mod tests {
         )
         .unwrap();
         s.nextcloud = Some(nc("anna"));
-        s.apply_own();
+        s.apply_own(false);
         assert_eq!(s.nextcloud, Some(nc("anna")));
         change(&mut s, |s| s.prefs.accent = "#112233".into());
         // Zweites Konto: übernimmt das Layout, aber nicht die Nextcloud
