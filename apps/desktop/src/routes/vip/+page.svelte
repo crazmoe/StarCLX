@@ -11,7 +11,7 @@
   import Icon from "#lib/Icon.svelte";
   import { connection, initConnection } from "#lib/connection.svelte.ts";
   import { initPhone, phone, run } from "#lib/plugins/call/phone.svelte.ts";
-  import { avatarOf, consultAndTransfer, type UserState } from "#lib/plugins/fkeys/fkeys.svelte.ts";
+  import { avatarOf, consultAndTransfer, resetAvatars, retryAvatars, type UserState } from "#lib/plugins/fkeys/fkeys.svelte.ts";
   import { loadPrefs, prefs, type Vip } from "#lib/prefs.svelte.ts";
   import { searchable } from "#lib/numbers.ts";
   import { t } from "#lib/i18n.svelte.ts";
@@ -168,9 +168,9 @@
       // Ungelesen führt das Hauptfenster; es meldet jede Änderung
       listen<Record<string, number>>("chat-unread", (e) => (unread = e.payload)),
       listen("prefs-saved", () => loadPrefs().catch(() => {})),
-      listen("session", () => { jids = {}; watch(); loadJournal(); }),
-      listen("resumed", () => { watch(); loadJournal(); }),
-      listen("logged-out", () => { presence = {}; unread = {}; entries = []; jids = {}; }),
+      listen("session", () => { jids = {}; resetAvatars(); watch(); loadJournal(); }),
+      listen("resumed", () => { retryAvatars(); watch(); loadJournal(); }),
+      listen("logged-out", () => { resetAvatars(); presence = {}; unread = {}; entries = []; jids = {}; }),
     ];
     emit("chat-unread-query");
     return () => offs.forEach((p) => p.then((off) => off()));
@@ -220,9 +220,9 @@
   :global(html), :global(body) { margin: 0; height: 100%; overflow: hidden; background: var(--bar); }
   .bar { height: 100vh; box-sizing: border-box; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.5rem; border-bottom: 1px solid var(--line); user-select: none; }
   .vips { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; overflow: hidden; }
-  .vip { position: relative; flex: none; width: 28px; height: 28px; }
+  .vip { position: relative; flex: none; width: 30px; height: 30px; }
   .pic {
-    width: 28px; height: 28px; padding: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    width: 30px; height: 30px; padding: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
     background: #c9ccd0; color: #555b62; font-size: 0.7rem; font-weight: 600; border: 0;
     box-shadow: 0 0 0 2px #69737d;
   }

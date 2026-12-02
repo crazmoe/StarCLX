@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.2.6 – 2026-12-02
+
+- VIP-Leiste: Benutzerbilder erscheinen jetzt auch nach dem Start, nach dem erneuten Verbinden und nach einem Kontowechsel. Bisher blieben sie leer, wenn die Leiste sie vor der Anmeldung laden wollte
+- VIP-Leiste unter Linux: Kein Mauszeiger „Grösse ändern“ mehr am oberen und unteren Rand; die Leiste lässt sich nicht mehr versehentlich in der Grösse ändern
+- VIP-Leiste etwas höher (40 statt 36 Pixel), Symbole etwas grösser
+
 ## 2.2.5 – 2026-12-01
 
 - Linux mit X11: Wurde die VIP-Leiste eingeschaltet, während die Schnellwahl schon angedockt war, hielt sie oben keinen Platz frei und verdeckte die Titelleisten anderer Fenster (erst nach einem Neustart richtig). Die Leiste meldet ihren Platz jetzt schon beim ersten Anlegen an
