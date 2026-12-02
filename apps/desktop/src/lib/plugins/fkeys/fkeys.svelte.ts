@@ -169,7 +169,7 @@ export async function loadFkeys() {
     listen("me-permission", () => loadFkeys());
     listen("reach-changed", () => loadRedirects());
     // Nach dem Standby neu laden (Token, Präsenz und Tasten frisch holen)
-    listen("resumed", () => loadFkeys());
+    listen("resumed", () => { retryAvatars(); loadFkeys(); });
   }
   clearTimeout(retry);
   retry = undefined;
@@ -289,6 +289,21 @@ export function blfUser(k: FunctionKey): { id: string; group: boolean; state: Us
 }
 
 const loadingAvatars = new Set<string>();
+/** Bilder, deren Laden scheiterte (z. B. vor der Anmeldung) */
+const failedAvatars = new Set<string>();
+
+/** Gescheiterte Benutzerbilder beim nächsten Zugriff erneut laden
+ *  (nach der Anmeldung oder dem Aufwachen) */
+export function retryAvatars() {
+  for (const id of failedAvatars) delete fkeys.avatars[id];
+  failedAvatars.clear();
+}
+
+/** Alle Benutzerbilder neu laden (andere Anmeldung, anderes Konto) */
+export function resetAvatars() {
+  fkeys.avatars = {};
+  failedAvatars.clear();
+}
 /** Benutzerbild; lädt es beim ersten Zugriff nach (null = keins) */
 export function avatarOf(userId: string): string | null {
   const url = fkeys.avatars[userId];
@@ -297,7 +312,10 @@ export function avatarOf(userId: string): string | null {
     loadingAvatars.add(userId);
     invoke<string | null>("fkey_avatar", { userId })
       .then((u) => (fkeys.avatars[userId] = u))
-      .catch(() => (fkeys.avatars[userId] = null))
+      .catch(() => {
+        failedAvatars.add(userId);
+        fkeys.avatars[userId] = null;
+      })
       .finally(() => loadingAvatars.delete(userId));
   }
   return null;

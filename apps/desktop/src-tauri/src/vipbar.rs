@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager};
 
 /// Höhe der Leiste (logische Pixel)
-pub const HEIGHT: f64 = 36.0;
+pub const HEIGHT: f64 = 40.0;
 
 /// Leiste eingeschaltet
 static ON: AtomicBool = AtomicBool::new(false);
@@ -276,6 +276,8 @@ mod imp {
             }
         }
         gw.set_size_request(-1, height);
+        // Ohne Ziehränder (Mauszeiger „Grösse ändern“ am Rand)
+        gw.set_resizable(false);
         gw.resize(1, height);
         gw.show_all();
     }
@@ -306,6 +308,16 @@ mod imp {
         if let Ok(gw) = w.gtk_window() {
             gw.realize();
         }
+        // Feste Grösse ohne Ziehränder (sonst zeigt der Mauszeiger am oberen
+        // und unteren Rand „Grösse ändern“). Ein nicht veränderbares
+        // GTK-Fenster nimmt die angeforderte Grösse, darum diese mitsetzen.
+        if let Ok(gw) = w.gtk_window() {
+            gw.set_size_request(
+                ((x1 - x0) as f64 / scale).round().max(1.0) as i32,
+                super::HEIGHT as i32,
+            );
+        }
+        let _ = w.set_resizable(false);
         let _ = w.set_size(PhysicalSize::new((x1 - x0).max(1) as u32, h as u32));
         let _ = w.set_position(PhysicalPosition::new(x0, y));
         let _ = w.show();
