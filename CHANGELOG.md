@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.2.7 – 2026-12-02
+
+- VIP-Leiste: Der farbige Ring um die Bilder (frei, besetzt, klingelt …) und die Abzeichen wurden oben und unten abgeschnitten. Jetzt vollständig sichtbar
+
 ## 2.2.6 – 2026-12-02
 
 - VIP-Leiste: Benutzerbilder erscheinen jetzt auch nach dem Start, nach dem erneuten Verbinden und nach einem Kontowechsel. Bisher blieben sie leer, wenn die Leiste sie vor der Anmeldung laden wollte
