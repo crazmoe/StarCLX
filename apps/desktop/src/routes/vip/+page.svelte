@@ -219,7 +219,8 @@
 <style>
   :global(html), :global(body) { margin: 0; height: 100%; overflow: hidden; background: var(--bar); }
   .bar { height: 100vh; box-sizing: border-box; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.5rem; border-bottom: 1px solid var(--line); user-select: none; }
-  .vips { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; overflow: hidden; }
+  /* Volle Höhe und etwas Rand: Ring und Abzeichen ragen über das Bild hinaus und würden sonst abgeschnitten */
+  .vips { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 0.5rem; padding: 0 5px; overflow: hidden; }
   .vip { position: relative; flex: none; width: 30px; height: 30px; }
   .pic {
     width: 30px; height: 30px; padding: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
