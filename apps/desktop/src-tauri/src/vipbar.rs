@@ -376,7 +376,7 @@ mod imp {
 
 #[cfg(windows)]
 mod imp {
-    use crate::dock::imp::{appbar, raise, shell_window};
+    use crate::dock::imp::{appbar, fullscreen_on, raise, shell_window, show_hide};
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
     use windows::Win32::Foundation::{HWND, RECT};
@@ -479,21 +479,39 @@ mod imp {
         let app = app.clone();
         std::thread::spawn(move || {
             let mut foreground = 0isize;
+            let mut hidden = false;
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(250));
+                let Some(w) = app.get_webview_window("vip") else {
+                    hidden = false;
+                    continue;
+                };
+                let Ok(raw) = w.hwnd() else {
+                    continue;
+                };
+                let hwnd = HWND(raw.0 as _);
+                // Vollbildprogramm (z. B. Remotedesktop) vorne: Leiste
+                // ausblenden, sonst verdeckt sie dessen oberen Rand. Der
+                // freigehaltene Platz bleibt, das Vollbild liegt ohnehin darüber.
+                let full = fullscreen_on(&w);
+                if full != hidden {
+                    hidden = full;
+                    show_hide(hwnd, !full);
+                    if !full {
+                        crate::dock::raise_quick(&app);
+                    }
+                }
                 let fg_hwnd = unsafe { GetForegroundWindow() };
                 let fg = fg_hwnd.0 as isize;
                 if fg == foreground {
                     continue;
                 }
                 foreground = fg;
-                if shell_window(fg_hwnd) {
+                if full || shell_window(fg_hwnd) {
                     continue;
                 }
-                if let Some(Ok(raw)) = app.get_webview_window("vip").map(|w| w.hwnd()) {
-                    raise(HWND(raw.0 as _));
-                    crate::dock::raise_quick(&app);
-                }
+                raise(hwnd);
+                crate::dock::raise_quick(&app);
             }
         });
     }

@@ -3,6 +3,7 @@
 ## 2.2.8 – 2026-12-02
 
 - Windows: Die VIP-Leiste war höher als der Platz, den sie oben freihält. Der Rest unter der Leiste zeigte einen alten Bildschirminhalt und verdeckte die Titelleiste maximierter Fenster. Das Fenster belegt jetzt genau den freigehaltenen Streifen; weicht die Höhe ab, richtet sich der freigehaltene Platz nach dem echten Fenster. Das Protokoll nennt beide Masse
+- Windows: Läuft ein Programm im Vollbild (z. B. Remotedesktop/mstsc, Präsentation, Video), blenden sich VIP-Leiste und angedockte Schnellwahl aus und erscheinen wieder, sobald das Vollbild verlassen oder ein anderes Fenster aktiv wird. Bisher verdeckte die VIP-Leiste den oberen Rand des Vollbilds
 
 ## 2.2.7 – 2026-12-02
 

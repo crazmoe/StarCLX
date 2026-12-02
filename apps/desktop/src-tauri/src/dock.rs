@@ -520,6 +520,43 @@ pub(crate) mod imp {
         SHELL.contains(&class.as_str())
     }
 
+    /// Das aktive Fenster bedeckt den ganzen Bildschirm von `w` (Vollbild,
+    /// z. B. Remotedesktop, Präsentation, Video). Dann treten die Leisten
+    /// zurück, statt über dem Programm zu liegen. Maximierte Fenster lassen
+    /// die Taskleiste frei und zählen nicht.
+    pub(crate) fn fullscreen_on(w: &tauri::WebviewWindow) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        let fg = unsafe { GetForegroundWindow() };
+        if fg.is_invalid() || shell_window(fg) {
+            return false;
+        }
+        if w.hwnd().is_ok_and(|own| own.0 as isize == fg.0 as isize) {
+            return false;
+        }
+        let Some(mon) = w.current_monitor().ok().flatten() else {
+            return false;
+        };
+        let mut rc = RECT::default();
+        if unsafe { GetWindowRect(fg, &mut rc) }.is_err() {
+            return false;
+        }
+        let m = mon.position();
+        let s = mon.size();
+        rc.left <= m.x
+            && rc.top <= m.y
+            && rc.right >= m.x + s.width as i32
+            && rc.bottom >= m.y + s.height as i32
+    }
+
+    /// Leiste für ein Vollbildprogramm ausblenden bzw. wieder zeigen
+    pub(crate) fn show_hide(hwnd: HWND, show: bool) {
+        use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow};
+        let _ = unsafe { ShowWindow(hwnd, if show { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+        if show {
+            raise(hwnd);
+        }
+    }
+
     /// Mausposition am Rand selbst prüfen: Die Webansicht im schmalen
     /// Streifen meldet das Überfahren nicht zuverlässig. Wechselt das aktive
     /// Fenster, die Leiste wieder nach oben holen.
@@ -534,20 +571,37 @@ pub(crate) mod imp {
             // eingestellten Wartezeit ausfahren (kurz drüber hinaus fahren öffnet nicht)
             let mut inside_since: Option<std::time::Instant> = None;
             let mut foreground = 0isize;
+            let mut hidden = false;
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(120));
                 let (edge, autohide) = super::STATE.lock().unwrap().clone();
-                if !edge.is_empty() {
+                if !edge.is_empty()
+                    && let Some(w) = app.get_webview_window("quick")
+                    && let Ok(raw) = w.hwnd()
+                {
+                    let hwnd = HWND(raw.0 as _);
+                    // Vollbildprogramm vorne: Leiste ausblenden, danach wieder zeigen
+                    let full = fullscreen_on(&w);
+                    if full != hidden {
+                        hidden = full;
+                        show_hide(hwnd, !full);
+                    }
                     let fg_hwnd = unsafe { GetForegroundWindow() };
                     let fg = fg_hwnd.0 as isize;
                     if fg != foreground {
                         foreground = fg;
-                        if !shell_window(fg_hwnd)
-                            && let Some(Ok(raw)) = app.get_webview_window("quick").map(|w| w.hwnd())
-                        {
-                            raise(HWND(raw.0 as _));
+                        if !full && !shell_window(fg_hwnd) {
+                            raise(hwnd);
                         }
                     }
+                    if full {
+                        // Kein Ausfahren über dem Vollbildprogramm
+                        inside_since = None;
+                        outside_since = None;
+                        continue;
+                    }
+                } else {
+                    hidden = false;
                 }
                 if edge.is_empty() || !autohide {
                     outside_since = None;
