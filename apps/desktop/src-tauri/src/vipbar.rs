@@ -381,7 +381,10 @@ mod imp {
     use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
     use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::UI::Shell::{ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS};
-    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClientRect, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
+    };
 
     static APPBAR: AtomicBool = AtomicBool::new(false);
     static WATCHING: AtomicBool = AtomicBool::new(false);
@@ -424,8 +427,44 @@ mod imp {
             (rc.bottom - rc.top).max(1) as u32,
         ));
         let _ = w.set_position(PhysicalPosition::new(rc.left, rc.top));
-        *super::RECT.lock().unwrap() = Some((mon.name().cloned(), rc.top, rc.bottom - rc.top));
         let _ = w.show();
+        // Das Fenster muss genau den freigehaltenen Platz belegen. `set_size`
+        // rechnet einen (unsichtbaren) Rahmen dazu; dann war das Fenster
+        // höher als der reservierte Streifen, und der nie bemalte Rest
+        // zeigte alte Bildschirminhalte über dem nächsten Fenster. Darum die
+        // äussere Lage selbst setzen und nachmessen.
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                rc.left,
+                rc.top,
+                (rc.right - rc.left).max(1),
+                (rc.bottom - rc.top).max(1),
+                SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+            );
+        }
+        let mut outer = RECT::default();
+        let mut client = RECT::default();
+        unsafe {
+            let _ = GetWindowRect(hwnd, &mut outer);
+            let _ = GetClientRect(hwnd, &mut client);
+        }
+        tracing::info!(
+            reserved = ?(rc.left, rc.top, rc.right, rc.bottom),
+            window = ?(outer.left, outer.top, outer.right, outer.bottom),
+            client = ?(client.right, client.bottom),
+            scale = mon.scale_factor(),
+            "VIP-Leiste angelegt"
+        );
+        // Weicht die Höhe trotzdem ab, den Platz nach dem echten Fenster freihalten
+        if outer.bottom - outer.top != rc.bottom - rc.top && outer.bottom > outer.top {
+            let mut fix = rc;
+            fix.bottom = fix.top + (outer.bottom - outer.top);
+            let fix = appbar(hwnd, ABE_TOP, fix, ABM_SETPOS);
+            rc.bottom = fix.bottom;
+        }
+        *super::RECT.lock().unwrap() = Some((mon.name().cloned(), rc.top, rc.bottom - rc.top));
         raise(hwnd);
         crate::dock::raise_quick(app);
         watch(app);
