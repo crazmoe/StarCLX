@@ -376,12 +376,15 @@ mod imp {
 
 #[cfg(windows)]
 mod imp {
-    use crate::dock::imp::{appbar, raise, shell_window};
+    use crate::dock::imp::{appbar, fullscreen_on, raise, shell_window, show_hide};
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
     use windows::Win32::Foundation::{HWND, RECT};
     use windows::Win32::UI::Shell::{ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS};
-    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClientRect, GetForegroundWindow, GetWindowRect, HWND_TOPMOST, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
+    };
 
     static APPBAR: AtomicBool = AtomicBool::new(false);
     static WATCHING: AtomicBool = AtomicBool::new(false);
@@ -424,8 +427,44 @@ mod imp {
             (rc.bottom - rc.top).max(1) as u32,
         ));
         let _ = w.set_position(PhysicalPosition::new(rc.left, rc.top));
-        *super::RECT.lock().unwrap() = Some((mon.name().cloned(), rc.top, rc.bottom - rc.top));
         let _ = w.show();
+        // Das Fenster muss genau den freigehaltenen Platz belegen. `set_size`
+        // rechnet einen (unsichtbaren) Rahmen dazu; dann war das Fenster
+        // höher als der reservierte Streifen, und der nie bemalte Rest
+        // zeigte alte Bildschirminhalte über dem nächsten Fenster. Darum die
+        // äussere Lage selbst setzen und nachmessen.
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                rc.left,
+                rc.top,
+                (rc.right - rc.left).max(1),
+                (rc.bottom - rc.top).max(1),
+                SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+            );
+        }
+        let mut outer = RECT::default();
+        let mut client = RECT::default();
+        unsafe {
+            let _ = GetWindowRect(hwnd, &mut outer);
+            let _ = GetClientRect(hwnd, &mut client);
+        }
+        tracing::info!(
+            reserved = ?(rc.left, rc.top, rc.right, rc.bottom),
+            window = ?(outer.left, outer.top, outer.right, outer.bottom),
+            client = ?(client.right, client.bottom),
+            scale = mon.scale_factor(),
+            "VIP-Leiste angelegt"
+        );
+        // Weicht die Höhe trotzdem ab, den Platz nach dem echten Fenster freihalten
+        if outer.bottom - outer.top != rc.bottom - rc.top && outer.bottom > outer.top {
+            let mut fix = rc;
+            fix.bottom = fix.top + (outer.bottom - outer.top);
+            let fix = appbar(hwnd, ABE_TOP, fix, ABM_SETPOS);
+            rc.bottom = fix.bottom;
+        }
+        *super::RECT.lock().unwrap() = Some((mon.name().cloned(), rc.top, rc.bottom - rc.top));
         raise(hwnd);
         crate::dock::raise_quick(app);
         watch(app);
@@ -440,21 +479,39 @@ mod imp {
         let app = app.clone();
         std::thread::spawn(move || {
             let mut foreground = 0isize;
+            let mut hidden = false;
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(250));
+                let Some(w) = app.get_webview_window("vip") else {
+                    hidden = false;
+                    continue;
+                };
+                let Ok(raw) = w.hwnd() else {
+                    continue;
+                };
+                let hwnd = HWND(raw.0 as _);
+                // Vollbildprogramm (z. B. Remotedesktop) vorne: Leiste
+                // ausblenden, sonst verdeckt sie dessen oberen Rand. Der
+                // freigehaltene Platz bleibt, das Vollbild liegt ohnehin darüber.
+                let full = fullscreen_on(&w);
+                if full != hidden {
+                    hidden = full;
+                    show_hide(hwnd, !full);
+                    if !full {
+                        crate::dock::raise_quick(&app);
+                    }
+                }
                 let fg_hwnd = unsafe { GetForegroundWindow() };
                 let fg = fg_hwnd.0 as isize;
                 if fg == foreground {
                     continue;
                 }
                 foreground = fg;
-                if shell_window(fg_hwnd) {
+                if full || shell_window(fg_hwnd) {
                     continue;
                 }
-                if let Some(Ok(raw)) = app.get_webview_window("vip").map(|w| w.hwnd()) {
-                    raise(HWND(raw.0 as _));
-                    crate::dock::raise_quick(&app);
-                }
+                raise(hwnd);
+                crate::dock::raise_quick(&app);
             }
         });
     }
