@@ -367,6 +367,19 @@ pub fn phone_state(state: &str, detail: &str) {
     }
 }
 
+/// Der Rechner ist aus dem Standby aufgewacht. Unter Windows läuft die
+/// monotone Uhr im Standby weiter; war das Softphone schon vor dem Schlafen
+/// abgemeldet (Netz weg), wären die 2 Minuten Schonfrist beim Aufwachen
+/// längst um und es ginge sofort ein Bericht raus, noch bevor das Netz
+/// wieder da ist. Die Frist beginnt deshalb nach dem Aufwachen neu.
+pub fn woke() {
+    monitor(|m| {
+        if let Some(since) = m.phone_error_since.as_mut() {
+            *since = std::time::Instant::now();
+        }
+    });
+}
+
 /// Fehler am Softphone, z. B. Audiofehler
 pub fn phone_error(app: &AppHandle, message: &str) {
     if get().is_none() {

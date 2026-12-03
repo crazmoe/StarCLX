@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.2.9 – 2026-12-03
+
+- Softphone: G.722 (HD-Telefonie) wird jetzt wirklich angeboten. Die Codec-Liste des Kontos nannte G.722 ohne Abtastrate; baresip suchte deshalb „G.722 mit 8 kHz“, fand nichts und meldete „audio codec not found: g722/8000/1“. Gespräche liefen bisher nur mit G.711 (PCMA/PCMU)
+- Linux: G.722 kommt jetzt wie unter Windows aus libg722 statt aus spandsp. Das spandsp-Modul stürzte beim ersten Kodieren ab (im Test gefunden, bisher verdeckt, weil G.722 nie ausgehandelt wurde). Damit entfällt spandsp (LGPL) ganz
+- Windows: Kein Fehlalarm „Anlage nach dem Aufwachen nicht erreichbar“ mehr, wenn der Rechner erneut einschläft, während StarCLX nach dem Aufwachen noch auf das Netz wartet. Die Wartefrist (2 Minuten) lief im Standby weiter und war beim nächsten Aufwachen sofort abgelaufen; StarCLX schickte dann sofort einen Bericht an StarDash. Die Frist beginnt jetzt nach jedem Schlaf neu
+- Windows: Ebenso kein Fehlalarm „Softphone seit 2 Minuten abgemeldet“ mehr kurz nach dem Aufwachen, wenn das Softphone schon vor dem Standby (Netz weg) abgemeldet war. Die 2 Minuten zählen jetzt erst ab dem Aufwachen
+
 ## 2.2.8 – 2026-12-02
 
 - Windows: Die VIP-Leiste war höher als der Platz, den sie oben freihält. Der Rest unter der Leiste zeigte einen alten Bildschirminhalt und verdeckte die Titelleiste maximierter Fenster. Das Fenster belegt jetzt genau den freigehaltenen Streifen; weicht die Höhe ab, richtet sich der freigehaltene Platz nach dem echten Fenster. Das Protokoll nennt beide Masse

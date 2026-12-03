@@ -34,22 +34,6 @@ finish-args:
 modules:
   - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
 
-  # G.722 im Softphone; statisch gelinkt, nur für den Bau
-  - name: spandsp
-    buildsystem: simple
-    sources:
-      - type: git
-        url: https://github.com/freeswitch/spandsp.git
-        commit: 8f1e1646bdec99eac5fd2cd92c35563f736b9b89
-    build-commands:
-      - ./bootstrap.sh
-      - ./configure --prefix=/app --enable-static --disable-shared --with-pic
-      - make -C src -j$FLATPAK_BUILDER_N_JOBS
-      - make -C src install
-      - install -Dm644 spandsp.pc /app/lib/pkgconfig/spandsp.pc
-    cleanup:
-      - "*"
-
   - name: starclx
     buildsystem: simple
     build-options:

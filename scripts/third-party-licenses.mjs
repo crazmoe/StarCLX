@@ -28,24 +28,10 @@ const windows = process.platform === "win32";
 const native = [
   ["libre (Baresip Foundation)", "BSD-3-Clause", "https://github.com/baresip/re", lic("libre.txt")],
   ["baresip (Baresip Foundation)", "BSD-3-Clause", "https://github.com/baresip/baresip", lic("baresip.txt")],
+  ["libg722 (CMU, Steve Underwood, Sippy Software)", "Public Domain / frei", "https://github.com/sippy/libg722", lic("libg722.txt")],
   ...(windows
-    ? [
-        ["libg722 (CMU, Steve Underwood, Sippy Software)", "Public Domain / frei", "https://github.com/sippy/libg722", lic("libg722.txt")],
-        ["OpenSSL (OpenSSL Project), statisch über vcpkg", "Apache-2.0", "https://www.openssl.org", lic("Apache-2.0.txt")],
-      ]
-    : [
-        [
-          "spandsp (Steve Underwood), nur G.722",
-          "LGPL-2.1",
-          "https://github.com/freeswitch/spandsp",
-          "spandsp ist statisch eingebunden. Der vollständige Quelltext von StarCLX steht unter\n" +
-            "https://github.com/crazmoe/StarCLX bereit; damit lässt sich StarCLX mit einer\n" +
-            "geänderten spandsp-Version neu bauen (LGPL-2.1, Abschnitt 6).\n" +
-            "spandsp is linked statically. The complete source of StarCLX is available at the\n" +
-            "address above, so StarCLX can be rebuilt with a modified spandsp (LGPL-2.1, section 6).\n\n" +
-            lic("LGPL-2.1.txt"),
-        ],
-      ]),
+    ? [["OpenSSL (OpenSSL Project), statisch über vcpkg", "Apache-2.0", "https://www.openssl.org", lic("Apache-2.0.txt")]]
+    : []),
 ];
 
 // Oberfläche: Laufzeit-Abhängigkeiten plus Svelte (dessen Laufzeit steckt im

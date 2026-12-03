@@ -42,6 +42,12 @@ static LAST_WAKE: Mutex<Option<Instant>> = Mutex::new(None);
 /// Eine Neuverbindung läuft gerade
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
+/// Zwischen zwei Prüfungen in [`wait_for_pbx`] so viel Zeit vergangen,
+/// dass der Rechner zwischendurch geschlafen haben muss
+fn restart_wait(between: Duration) -> bool {
+    between >= NETWORK_POLL + GAP
+}
+
 /// Wie lange der Rechner geschlafen hat, falls überhaupt
 fn slept(wall: Duration, mono: Duration) -> Option<Duration> {
     wall.checked_sub(mono).filter(|gap| *gap >= GAP)
@@ -80,6 +86,7 @@ fn going_to_sleep() {
 
 /// Aufwachen erkannt (über `how`); verbindet im Hintergrund neu
 fn woke(app: &AppHandle, how: &str) {
+    crate::support::woke();
     {
         let mut last = LAST_WAKE.lock().unwrap_or_else(|e| e.into_inner());
         if last.is_some_and(|t| t.elapsed() < SAME_WAKE) {
@@ -149,7 +156,7 @@ pub(crate) async fn resume(app: &AppHandle) {
 /// Wartet, bis die Anlage antwortet (Netz, WLAN oder VPN wieder da);
 /// `false` nach [`NETWORK_WAIT`]
 async fn wait_for_pbx(hub: &sf_onehub::OneHub) -> bool {
-    let deadline = Instant::now() + NETWORK_WAIT;
+    let mut deadline = Instant::now() + NETWORK_WAIT;
     loop {
         match crate::connection::reachable(hub).await {
             Ok(()) => return true,
@@ -159,7 +166,18 @@ async fn wait_for_pbx(hub: &sf_onehub::OneHub) -> bool {
             }
             Err(e) => {
                 tracing::debug!(error = %e, "Warte auf die Anlage");
+                // Unter Windows läuft die monotone Uhr im Standby weiter.
+                // Schläft der Rechner, während hier noch gewartet wird, wäre
+                // die Frist beim nächsten Aufwachen sofort abgelaufen
+                // (Fehlalarm „nicht erreichbar“ direkt nach dem Aufwachen).
+                // Dauert die Pause viel länger als vorgesehen, beginnt die
+                // Frist deshalb neu.
+                let before = Instant::now();
                 tokio::time::sleep(NETWORK_POLL).await;
+                if restart_wait(before.elapsed()) {
+                    tracing::debug!("Rechner hat beim Warten geschlafen, warte erneut");
+                    deadline = Instant::now() + NETWORK_WAIT;
+                }
             }
         }
     }
@@ -266,6 +284,15 @@ mod power {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wait_restarts_after_sleep() {
+        let s = Duration::from_secs;
+        assert!(!restart_wait(s(2)));
+        assert!(!restart_wait(s(10)));
+        assert!(restart_wait(s(30)));
+        assert!(restart_wait(s(1800)));
+    }
 
     #[test]
     fn sleep_detection() {
