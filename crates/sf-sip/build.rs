@@ -2,17 +2,20 @@
 //! Submodul-Tag) statisch und die C-Schicht `src/shim.c` dazu.
 //!
 //! Unter Windows (MSVC) kommt OpenSSL statisch aus vcpkg (`OPENSSL_DIR`,
-//! z. B. `C:\vcpkg\installed\x64-windows-static-md`), G.722 aus libg722
-//! (Submodul) statt spandsp, Audio über WASAPI.
+//! z. B. `C:\vcpkg\installed\x64-windows-static-md`), Audio über WASAPI.
+//!
+//! G.722 kommt überall aus libg722 (Submodul). Das spandsp-Modul `g722`
+//! stürzte mit spandsp 0.0.6 (Debian/Ubuntu) beim ersten Kodieren ab
+//! (`vec_dot_prodi16`, SIGSEGV).
 
 use std::path::{Path, PathBuf};
 
-/// In libbaresip einkompilierte Module. g722 braucht spandsp; aufile spielt
-/// WAV-Dateien als Quelle ab (Ansagen von `sfctl say`).
+/// In libbaresip einkompilierte Module. aufile spielt WAV-Dateien als
+/// Quelle ab (Ansagen von `sfctl say`).
 const MODULES: &str =
-    "g711;g722;srtp;auconv;auresamp;pipewire;pulse;alsa;stun;netroam;ausine;aubridge;aufile";
+    "g711;libg722;srtp;auconv;auresamp;pipewire;pulse;alsa;stun;netroam;ausine;aubridge;aufile";
 
-/// Unter Windows: G.722 über libg722, Audio über WASAPI
+/// Unter Windows: Audio über WASAPI
 const MODULES_WINDOWS: &str =
     "g711;libg722;srtp;auconv;auresamp;wasapi;stun;netroam;ausine;aubridge;aufile";
 
@@ -77,12 +80,10 @@ fn main() {
         .define("RE_INCLUDE_DIR", re_src.join("include"))
         .build_target("baresip");
     with_openssl(&mut baresip_cfg, openssl.as_deref());
-    if windows {
-        let (include, lib) = build_libg722(&vendor.join("libg722"), &out);
-        baresip_cfg
-            .define("LIBG722_INCLUDE_DIR", include)
-            .define("LIBG722_LIBRARY", lib);
-    }
+    let (include, lib) = build_libg722(&vendor.join("libg722"), &out, windows);
+    baresip_cfg
+        .define("LIBG722_INCLUDE_DIR", include)
+        .define("LIBG722_LIBRARY", lib);
     let baresip_out = baresip_cfg.build();
     let baresip_lib = find_lib(
         &baresip_out.join("build"),
@@ -136,37 +137,7 @@ fn main() {
     }
     println!("cargo:rustc-link-lib=static=baresip");
     println!("cargo:rustc-link-lib=static=re");
-
-    // spandsp (nur für G.722) statisch, damit das Paket auf dem Zielsystem
-    // nicht nachinstalliert werden muss. Die Fax-Teile, die libtiff
-    // bräuchten, werden nicht mitgelinkt.
-    let spandsp = pkg_config::Config::new()
-        .cargo_metadata(false)
-        .probe("spandsp")
-        .unwrap_or_else(|e| panic!("spandsp nicht gefunden (libspandsp-dev installieren): {e}"));
-    for dir in &spandsp.link_paths {
-        println!("cargo:rustc-link-search=native={}", dir.display());
-    }
-    // Fedora und andere RPM-Distributionen liefern kein libspandsp.a; dort
-    // für lokale Builds dynamisch linken (spandsp muss dann installiert sein).
-    let default_dirs = [
-        "/usr/lib64",
-        "/usr/lib",
-        "/usr/lib/x86_64-linux-gnu",
-        "/usr/lib/aarch64-linux-gnu",
-    ];
-    let has_static = spandsp
-        .link_paths
-        .iter()
-        .map(|p| p.as_path())
-        .chain(default_dirs.iter().map(Path::new))
-        .any(|d| d.join("libspandsp.a").exists());
-    if has_static {
-        println!("cargo:rustc-link-lib=static=spandsp");
-    } else {
-        println!("cargo:warning=libspandsp.a fehlt, spandsp wird dynamisch gelinkt");
-        println!("cargo:rustc-link-lib=spandsp");
-    }
+    println!("cargo:rustc-link-lib=static=g722");
 
     for lib in SYSTEM_LIBS {
         pkg_config::Config::new().probe(lib).unwrap_or_else(|e| {
@@ -212,7 +183,7 @@ fn with_openssl(cfg: &mut cmake::Config, openssl: Option<&Path>) {
 }
 
 /// libg722 als statische Bibliothek `g722`: (Header-Ordner, Bibliothek)
-fn build_libg722(src: &Path, out: &Path) -> (PathBuf, PathBuf) {
+fn build_libg722(src: &Path, out: &Path, windows: bool) -> (PathBuf, PathBuf) {
     if !src.join("g722_codec.h").exists() {
         panic!("Submodul libg722 fehlt: `git submodule update --init --recursive` ausführen");
     }
@@ -223,7 +194,8 @@ fn build_libg722(src: &Path, out: &Path) -> (PathBuf, PathBuf) {
         .warnings(false)
         .out_dir(&dir)
         .compile("g722");
-    (src.to_path_buf(), dir.join("g722.lib"))
+    let lib = if windows { "g722.lib" } else { "libg722.a" };
+    (src.to_path_buf(), dir.join(lib))
 }
 
 /// Ersetzungen im baresip-Quelltext: (Datei, alt, neu).

@@ -45,12 +45,14 @@ async fn call_between_two_local_accounts_with_srtp() {
     let alice = format!("sip:alice@{ip}");
     phone
         .add_aor(&format!(
-            "<{alice}>;regint=0;mediaenc=srtp-mand;answermode=manual"
+            "<{alice}>;regint=0;mediaenc=srtp-mand;answermode=manual;\
+             audio_codecs=G722/16000/1,PCMA,PCMU"
         ))
         .unwrap();
     phone
         .add_aor(&format!(
-            "<sip:bob@{ip}>;regint=0;mediaenc=srtp-mand;answermode=manual"
+            "<sip:bob@{ip}>;regint=0;mediaenc=srtp-mand;answermode=manual;\
+             audio_codecs=G722/16000/1,PCMA,PCMU"
         ))
         .unwrap();
 

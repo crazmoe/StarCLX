@@ -176,8 +176,8 @@ const MODULES: &[&str] = &[
 ];
 #[cfg(not(windows))]
 const MODULES: &[&str] = &[
-    "g711", "g722", "srtp", "auconv", "auresamp", "stun", "netroam", "pipewire", "pulse", "alsa",
-    "ausine", "aubridge", "aufile",
+    "g711", "libg722", "srtp", "auconv", "auresamp", "stun", "netroam", "pipewire", "pulse",
+    "alsa", "ausine", "aubridge", "aufile",
 ];
 
 /// Allgemeine Einstellungen des Softphones.
@@ -331,9 +331,11 @@ impl Account {
             .outbound
             .map(|a| format!(";outbound=\"sip:{a};transport=tls\""))
             .unwrap_or_default();
+        // G.722 mit Abtastrate: baresip nimmt ohne Angabe 8000 an und findet
+        // den Codec (registriert mit 16000) dann nicht
         Ok(format!(
             "<sip:{user}@{host}:{port};transport=tls>;auth_pass={pw};mediaenc=srtp-mand;\
-             regint={regint};answermode=manual;audio_codecs=g722,pcma,pcmu;\
+             regint={regint};answermode=manual;audio_codecs=G722/16000/1,PCMA,PCMU;\
              dtmfmode={dtmf}{outbound}",
             user = self.user,
             host = self.host,
