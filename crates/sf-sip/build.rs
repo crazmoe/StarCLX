@@ -131,6 +131,7 @@ fn main() {
             println!("cargo:rustc-link-lib={lib}");
         }
         println!("cargo:rerun-if-changed=src/shim.c");
+        println!("cargo:rerun-if-changed=src/rxgain.h");
         println!("cargo:rerun-if-changed=cmake/CMakeLists.txt");
         println!("cargo:rerun-if-env-changed=OPENSSL_DIR");
         return;
@@ -149,6 +150,7 @@ fn main() {
     }
 
     println!("cargo:rerun-if-changed=src/shim.c");
+    println!("cargo:rerun-if-changed=src/rxgain.h");
     println!("cargo:rerun-if-changed=cmake/CMakeLists.txt");
 }
 

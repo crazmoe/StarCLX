@@ -31,6 +31,9 @@
 #speakers=[]
 #microphones=[]
 #ring_devices=[]
+# Lautstärke leiser Gesprächspartner ausgleichen, feste Zusatzverstärkung 0 bis 12 dB
+#rx_agc=false
+#rx_gain_db=0
 
 ## Benachrichtigungen und Klingeltöne
 #notify_missed=true

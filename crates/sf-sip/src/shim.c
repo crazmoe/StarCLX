@@ -11,11 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <re.h>
+#include <rem.h>
 #include <baresip.h>
 /* re_dbg.h verlangt beides; MSVC kennt #warning nicht */
 #define DEBUG_MODULE "sfsip"
 #define DEBUG_LEVEL 7
 #include <re_dbg.h>
+#include "rxgain.h"
 #include <openssl/evp.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>
@@ -481,6 +483,91 @@ static void mqueue_handler(int id, void *data, void *arg)
 	}
 }
 
+/*
+ * Lautstärke ausgleichen (empfangene Seite), siehe rxgain.h. Die Werte
+ * setzt Rust jederzeit über sfsip_rxgain(); der Audio-Thread liest sie pro
+ * Block. Der Filter ist immer registriert und lässt den Ton unverändert,
+ * solange beides aus ist. Er läuft als erster Filter direkt nach dem
+ * Decoder (baresip ruft Empfangsfilter in umgekehrter Reihenfolge auf).
+ */
+static volatile int rx_agc;
+static volatile int rx_gain_db;
+
+void sfsip_rxgain(int agc, int gain_db)
+{
+	if (gain_db < 0)
+		gain_db = 0;
+	if (gain_db > 12)
+		gain_db = 12;
+	rx_agc = agc != 0;
+	rx_gain_db = gain_db;
+}
+
+struct rxgain_dec {
+	struct aufilt_dec_st af; /* Basisklasse, muss zuerst stehen */
+	struct rxgain_state st;
+};
+
+static void rxgain_destructor(void *arg)
+{
+	struct rxgain_dec *st = arg;
+
+	list_unlink(&st->af.le);
+}
+
+static int rxgain_decupd(struct aufilt_dec_st **stp, void **ctx,
+			 const struct aufilt *af, struct aufilt_prm *prm,
+			 const struct audio *au)
+{
+	struct rxgain_dec *st;
+	(void)ctx;
+	(void)af;
+	(void)prm;
+	(void)au;
+
+	if (!stp)
+		return EINVAL;
+	if (*stp)
+		return 0;
+
+	st = mem_zalloc(sizeof(*st), rxgain_destructor);
+	if (!st)
+		return ENOMEM;
+	rxgain_init(&st->st);
+	*stp = (struct aufilt_dec_st *)st;
+
+	return 0;
+}
+
+static int rxgain_decode(struct aufilt_dec_st *ast, struct auframe *af)
+{
+	struct rxgain_dec *st = (struct rxgain_dec *)ast;
+	int agc = rx_agc;
+	float extra = (float)rx_gain_db;
+
+	if (!st || !af || !af->sampv || !af->sampc)
+		return 0;
+	if (!rxgain_active(agc, extra)) {
+		rxgain_init(&st->st);
+		return 0;
+	}
+
+	if (af->fmt == AUFMT_S16LE)
+		rxgain_s16(&st->st, agc, extra, af->sampv, af->sampc,
+			   af->srate, af->ch);
+	else if (af->fmt == AUFMT_FLOAT)
+		rxgain_float(&st->st, agc, extra, af->sampv, af->sampc,
+			     af->srate, af->ch);
+
+	return 0;
+}
+
+static struct aufilt rxgain_filt = {
+	.name = "sfrxgain",
+	.decupdh = rxgain_decupd,
+	.dech = rxgain_decode,
+};
+
 /* Thread-sicher. Gibt 0 zurück, wenn der Befehl eingereiht wurde. */
 int sfsip_cmd(int op, const char *a, const char *b)
 {
@@ -562,6 +649,10 @@ int sfsip_run(const char *config, const char *software, const char *pinlist,
 	if (err)
 		goto out;
 
+	/* Nach den Modulen, damit er zuletzt in der Liste steht und beim
+	 * Empfang als erster läuft */
+	aufilt_register(baresip_aufiltl(), &rxgain_filt);
+
 	err = bevent_register(bevent_handler, NULL);
 	if (err)
 		goto out;
@@ -579,6 +670,7 @@ int sfsip_run(const char *config, const char *software, const char *pinlist,
 		emit(SFSIP_EV_ERROR, NULL, NULL, "init");
 
 	mq = mem_deref(mq);
+	aufilt_unregister(&rxgain_filt);
 	bevent_unregister(bevent_handler);
 	ua_stop_all(true);
 	ua_close();

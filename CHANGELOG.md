@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.0 – 2026-12-05
+
+- Softphone: Leise Gesprächspartner lassen sich ausgleichen. Neu unter Einstellungen → Telefonie → Audio → „Lautstärke des Gegenübers“: „Leise Gesprächspartner automatisch ausgleichen“ hebt leise Stimmen um bis zu 18 dB an und dämpft sehr laute; dazu eine feste Zusatzverstärkung von 0 bis +12 dB. Ein Begrenzer verhindert Übersteuern. Gilt nur für das, was man hört (das eigene Mikrofon bleibt unverändert), unter Linux und Windows, sofort nach dem Speichern, auch im laufenden Gespräch. In Pausen bleibt die Verstärkung stehen, damit Rauschen nicht hochgezogen wird. Standard: aus. Vorgaben per starclxrc: `rx_agc`, `rx_gain_db`
+
 ## 2.2.9 – 2026-12-03
 
 - Softphone: G.722 (HD-Telefonie) wird jetzt wirklich angeboten. Die Codec-Liste des Kontos nannte G.722 ohne Abtastrate; baresip suchte deshalb „G.722 mit 8 kHz“, fand nichts und meldete „audio codec not found: g722/8000/1“. Gespräche liefen bisher nur mit G.711 (PCMA/PCMU)

@@ -473,6 +473,15 @@
             <div class="meter"><div class="bar" style="width: {Math.round(micLevel * 100)}%"></div></div>
           </div>
           <DeviceList bind:order={draft.microphones} devices={devices.microphones} />
+          <hr />
+          <h4>{t("Lautstärke des Gegenübers")}</h4>
+          <Toggle bind:checked={draft.rx_agc} disabled={lk("rx_agc")} label={t("Leise Gesprächspartner automatisch ausgleichen")} />
+          <label class="rxgain">
+            <span>{t("Zusätzliche Verstärkung")}</span>
+            <input type="range" min="0" max="12" step="1" bind:value={draft.rx_gain_db} disabled={lk("rx_gain_db")} />
+            <span class="muted small">+{draft.rx_gain_db} dB</span>
+          </label>
+          <p class="small muted">{t("Hebt leise Gesprächspartner an und dämpft sehr laute; ein Begrenzer verhindert Übersteuern. Gilt nur für das, was du hörst, sofort nach dem Speichern, auch im laufenden Gespräch. Rauschen beim Gegenüber wird dabei ebenfalls lauter.")}</p>
         </div>
       </section>
 
@@ -914,4 +923,6 @@
     .tab { white-space: nowrap; }
     .nav { display: none; }
   }
+  .rxgain { display: grid; grid-template-columns: auto minmax(0, 14rem) auto; align-items: center; gap: 0.8rem; margin-top: 0.4rem; }
+  .rxgain input[type="range"] { accent-color: var(--accent); }
 </style>

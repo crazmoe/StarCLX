@@ -41,6 +41,8 @@ async fn call_between_two_local_accounts_with_srtp() {
         dtmf: None,
     };
     let (phone, mut rx, port) = common::start_on_free_port(ip, config);
+    // Lautstärkeausgleich läuft im Empfangspfad mit (440-Hz-Ton)
+    sf_sip::set_receive_gain(true, 6);
 
     let alice = format!("sip:alice@{ip}");
     phone

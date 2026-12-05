@@ -789,5 +789,9 @@ const dict: Record<string, string> = {
   "GNOME mit Wayland lässt Programme ihre Fenster nicht selbst an den Bildschirmrand legen. Das übernimmt die mitgelieferte GNOME-Erweiterung „StarCLX-Leisten“ für VIP-Leiste und Schnellwahl.": "GNOME con Wayland non consente ai programmi di agganciare da soli le finestre al bordo dello schermo. Se ne occupa l’estensione GNOME inclusa «StarCLX-Leisten» per la barra VIP e la selezione rapida.",
   "Erweiterung installieren": "Installa estensione",
   "Erweiterung einschalten": "Attiva estensione",
+  "Lautstärke des Gegenübers": "Volume dell’interlocutore",
+  "Leise Gesprächspartner automatisch ausgleichen": "Compensa automaticamente gli interlocutori a basso volume",
+  "Zusätzliche Verstärkung": "Amplificazione aggiuntiva",
+  "Hebt leise Gesprächspartner an und dämpft sehr laute; ein Begrenzer verhindert Übersteuern. Gilt nur für das, was du hörst, sofort nach dem Speichern, auch im laufenden Gespräch. Rauschen beim Gegenüber wird dabei ebenfalls lauter.": "Alza il volume degli interlocutori deboli e abbassa quello dei molto forti; un limitatore evita la distorsione. Vale solo per ciò che senti, subito dopo il salvataggio, anche durante una chiamata. Anche il rumore di fondo dell’interlocutore diventa più forte.",
 };
 export default dict;

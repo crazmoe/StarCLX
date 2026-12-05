@@ -12,6 +12,10 @@ export type Prefs = {
   primary_on_answer: boolean;
   /** Tastentöne: "rtp" (RFC 4733), "info" (SIP INFO), "auto" oder "pbx" (über die Anlage) */
   dtmf_mode: string;
+  /** Lautstärke des Gegenübers automatisch ausgleichen */
+  rx_agc: boolean;
+  /** Feste Zusatzverstärkung des Gegenübers in dB (0 bis 12) */
+  rx_gain_db: number;
   notify_missed: boolean;
   notify_missed_group: boolean;
   speakers: string[];
