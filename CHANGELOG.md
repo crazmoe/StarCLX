@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.1 – 2026-12-05
+
+- Abhängigkeiten aktualisiert: sha2 0.11.3 und cc 1.12.0 (Fehlerbehebungen, keine sichtbare Änderung)
+
 ## 2.3.0 – 2026-12-05
 
 - Softphone: Rauschen beim Gegenüber lässt sich unterdrücken. Neu unter Einstellungen → Telefonie → Audio → „Ton des Gegenübers“: „Rauschen beim Gegenüber unterdrücken“ filtert Rauschen, Lüfter und Tastaturgeräusche heraus (RNNoise 0.2, BSD-Lizenz, fest eingebaut, Linux und Windows). Die Stimme bleibt praktisch gleich laut; bei sehr schlechten Leitungen kann sie etwas künstlich klingen. Kostet rund 20 ms zusätzliche Verzögerung. Standard: aus. Vorgabe per starclxrc: `rx_denoise`
