@@ -1,0 +1,57 @@
+Package: starclx
+Architecture: amd64
+Version: 2.2.8
+Priority: optional
+Maintainer: crazmoe
+Installed-Size: 57532
+Depends: libpipewire-0.3-0t64 | libpipewire-0.3-0, libpulse0, libasound2t64 | libasound2, libssl3t64 | libssl3, zlib1g, libdbus-1-3, libayatana-appindicator3-1, libwebkit2gtk-4.1-0, libgtk-3-0
+Recommends: pipewire-pulse | pulseaudio, gnome-keyring | org.freedesktop.secrets, ffmpeg, libgtk-layer-shell0
+Conflicts: starface-linuxclient
+Replaces: starface-linuxclient
+Filename: pool/main/starclx_2.2.8_amd64.deb
+Size: 17596292
+MD5sum: 831aeb67aeaee8d0912dcd4230fe821e
+SHA1: f52716eb562e4a47e5886c7f925be109b3883a8d
+SHA256: b13c60c91ab3cc5470a3360d9a4c2fa84e144e4a3620d0d34997f105b8c88672
+SHA512: 045403adce4b88f3f8b7134157d496795dc82abe83f9cfe742bc0beda128c0cd87b483fa719a9f28886934fff620550ed881bfd22cf0ce13e23c2144a4dc2b29
+Description: StarCLX – freier Client für STARFACE-Telefonanlagen
+ (none)
+
+Package: starclx
+Architecture: amd64
+Version: 2.2.9
+Priority: optional
+Maintainer: crazmoe
+Installed-Size: 57536
+Depends: libpipewire-0.3-0t64 | libpipewire-0.3-0, libpulse0, libasound2t64 | libasound2, libssl3t64 | libssl3, zlib1g, libdbus-1-3, libayatana-appindicator3-1, libwebkit2gtk-4.1-0, libgtk-3-0
+Recommends: pipewire-pulse | pulseaudio, gnome-keyring | org.freedesktop.secrets, ffmpeg, libgtk-layer-shell0
+Conflicts: starface-linuxclient
+Replaces: starface-linuxclient
+Filename: pool/main/starclx_2.2.9_amd64.deb
+Size: 17577290
+MD5sum: 179ba701d798a7c3af0a13bf9171c48d
+SHA1: 6b92416505cbd077411628868b429d3b769f863e
+SHA256: 5d349fa4dfc1f921106631c6dd6f11fc1a817135e4ddd02f947572c6490d35a3
+SHA512: 4c9c9b50c2f524d1c0e70fd22802e95dfb2b1418ded3038c80614e13d2629b883c4f3701b23e71433c1766d769dd4b204c9348c8ab5c5c31351ab77860086c46
+Description: StarCLX – freier Client für STARFACE-Telefonanlagen
+ (none)
+
+Package: starclx
+Architecture: amd64
+Version: 2.3.0
+Priority: optional
+Maintainer: crazmoe
+Installed-Size: 58941
+Depends: libpipewire-0.3-0t64 | libpipewire-0.3-0, libpulse0, libasound2t64 | libasound2, libssl3t64 | libssl3, zlib1g, libdbus-1-3, libayatana-appindicator3-1, libwebkit2gtk-4.1-0, libgtk-3-0
+Recommends: pipewire-pulse | pulseaudio, gnome-keyring | org.freedesktop.secrets, ffmpeg, libgtk-layer-shell0
+Conflicts: starface-linuxclient
+Replaces: starface-linuxclient
+Filename: pool/main/starclx_2.3.0_amd64.deb
+Size: 18805596
+MD5sum: a47ae5a611236dca01cd0a1bf3209971
+SHA1: ca9b1ea373b5117b7bd1a42267cc2a7d1d526a03
+SHA256: a64fc198fc312fc87afc6cb394561fa8096fd53a0a1265037f8566530b330440
+SHA512: 23dbfcf85c663398a4ef1b8c736cdf293745b8832dd6ad4b164fc605d31af2fd25cd1e7b7a3a2108b23611e9e454adb061be770a1d0430d2a5c280ff2e74ba84
+Description: StarCLX – freier Client für STARFACE-Telefonanlagen
+ (none)
+

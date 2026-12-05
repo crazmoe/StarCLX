@@ -1,0 +1,42 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Sat, 05 Dec 2026 14:54:20 +0000
+Label: StarCLX
+Origin: StarCLX
+Suite: stable
+MD5Sum:
+ 862e94669ecaf430e0a7083b7bd20f10              138 Release
+ 7dd10accb5c0a4dc1f040c4e7c2a9834             2739 main/binary-amd64/Packages
+ 6134ebda0c9c518e7721e59d934532bc             1027 main/binary-amd64/Packages.gz
+SHA1:
+ c6b01f1267d0b16914b6b8ce66395b926c31d2bf              138 Release
+ 5a1ba6a27cd5f2eb8dfa7be32cf7c9c8a6e68c0f             2739 main/binary-amd64/Packages
+ d7a5214c0b4bfba5af38fac90dc5fc0f1091b785             1027 main/binary-amd64/Packages.gz
+SHA256:
+ dce542fec4a197460f36532cb1b9302a3a7260581ed2b059072dadee4d139d7c              138 Release
+ 62daa4ca11edea9fe50f8e0a199918a9eeaba1b25d41da9eecf75a9da8e0e2c8             2739 main/binary-amd64/Packages
+ b827aaf0758cac97666c28c99fbd221a856c61511e1510281f55445631ca414b             1027 main/binary-amd64/Packages.gz
+SHA512:
+ 58b3268504cd06ffc14ca506949246a00c9b9bf3e7124a15276ed4e4fd3a790959a52d6b58cbbb9f9ec5942ebcf46a429bee046fb1f47a3a974beabf5998e2a4              138 Release
+ 5841e7c703cc0b5bbb8215c0eb26b900c0eb43ae6f90373d192181d7e78fb3b1546f3e947f49c9bd253d21b1b8c8e779ee0c46d0b04fa223b0b559bae13ea437             2739 main/binary-amd64/Packages
+ f7c7ddc53aa114bb9bb169a2d9bc20b4a321cffade2fb42beef077e505023d2f665d952d0ba7456ad085e2ca0dc9d35bd7e776c2badb6d74096aa9f738ebaad3             1027 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEBVBU+NvGrWfgmNPWP1MLX5W/c0EFAmsUJZwACgkQP1MLX5W/
+c0E3Iw//W6dWiD3rCm1vqIM0Vil9Y5fh6taNi8MmD8r0VVLeSo4GWSnewQEY61ee
+c9XKoSt4QtV9GFU6oE6q7zGe1vI/KKN3s1Zlzv9s2xgw2VquXUuM3toGd8gpZylX
+Vydou77g3mTa2TWhdaRfLg5hCl+HOvlElgzj/fvk1Ms0/Av19NqP1bbS4KWBcZzx
+LKeHf/IMxy8RBeI9LmUyoaQOui79BvHH4xTrh0GmZ1BoLPhTxqzgeLvhzIo2kB75
+2Jx3CNIgieLQKd2Ne/leJA8XjVlojKHuRdZS5rGJixl1egF4Phn7JAiANdWhHt4M
+jYMF7H3EmkqWY7tAd2HILcLKyTR1T4XZ8yZEZRPT/CDucn7sVnb8S1PLAiTxwycn
+FIT1QtHD9opJ3XtEr1TpTbRc6hSQurCKI6AaOYb3mAJ89RSIffvfwUWx7dO/jB3x
+byD4wS6u2PKNoveLtaMEgyF45abekwwFA3lLzRHCGndJKqU5WI6j13ewXDoSmsp5
+Jv3Upmr8qxPCo6P5oURIxFrfVaO5WsRGwXdQVKwSDoKnAEU1GR3WzHFTRNDdQvDU
+pneo90CSMxfDUu3WuXTRw0bqYBTHDND0nKQ4780KXEloDtfkG1lArtUuSyryqTyg
+McWQjY+XrqS4xc0TzeoliM+XzHAfwz0nBfNBzW3ZLhgRBOp/M6s=
+=g545
+-----END PGP SIGNATURE-----
