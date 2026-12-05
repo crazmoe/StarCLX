@@ -31,6 +31,11 @@
 #speakers=[]
 #microphones=[]
 #ring_devices=[]
+# Ton des Gegenübers: Rauschen unterdrücken, Lautstärke ausgleichen,
+# feste Zusatzverstärkung 0 bis 12 dB
+#rx_denoise=false
+#rx_agc=false
+#rx_gain_db=0
 
 ## Benachrichtigungen und Klingeltöne
 #notify_missed=true

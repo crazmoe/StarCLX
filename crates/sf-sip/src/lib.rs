@@ -74,6 +74,7 @@ mod ffi {
             ctx: *mut c_void,
         ) -> c_int;
         pub fn sfsip_cmd(op: c_int, a: *const c_char, b: *const c_char) -> c_int;
+        pub fn sfsip_rxgain(agc: c_int, gain_db: c_int, denoise: c_int);
     }
 }
 
@@ -166,6 +167,16 @@ pub fn audio_device(module: &str, device: &str) -> String {
         "" => module.to_owned(),
         _ => format!("{module},{device}"),
     }
+}
+
+/// Ton des Gegenübers aufbereiten (Filter in `shim.c`): `denoise`
+/// unterdrückt Rauschen (RNNoise), `agc` hebt leise Gegenüber automatisch
+/// an und dämpft laute (`rxgain.h`), `gain_db` (0 bis 12) kommt fest dazu.
+/// Ein Begrenzer verhindert Übersteuern. Gilt sofort, auch im laufenden
+/// Gespräch; das eigene Mikrofon bleibt unverändert.
+pub fn set_receive_audio(denoise: bool, agc: bool, gain_db: u8) {
+    // SAFETY: setzt nur ganzzahlige Werte, von jedem Thread erlaubt
+    unsafe { ffi::sfsip_rxgain(agc.into(), gain_db.min(12).into(), denoise.into()) };
 }
 
 /// In libbaresip einkompilierte Module, die geladen werden

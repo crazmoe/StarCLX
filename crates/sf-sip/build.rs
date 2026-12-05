@@ -94,6 +94,12 @@ fn main() {
         },
     );
 
+    let rnnoise_include = build_rnnoise(
+        &vendor.join("rnnoise"),
+        &out,
+        &root.join("src/rnnoise-compat"),
+    );
+
     let mut shim_cfg = cmake::Config::new(root.join("cmake"));
     shim_cfg
         .out_dir(out.join("shim"))
@@ -101,7 +107,8 @@ fn main() {
         .define("re_DIR", re_src.join("cmake"))
         .define("SFSIP_SHIM", root.join("src/shim.c"))
         .define("RE_INCLUDE", re_src.join("include"))
-        .define("BARESIP_INCLUDE", baresip_vendor.join("include"));
+        .define("BARESIP_INCLUDE", baresip_vendor.join("include"))
+        .define("RNNOISE_INCLUDE", rnnoise_include);
     with_openssl(&mut shim_cfg, openssl.as_deref());
     let shim_out = shim_cfg.build();
 
@@ -119,6 +126,7 @@ fn main() {
     );
     // Reihenfolge: Nutzer vor Bibliothek.
     println!("cargo:rustc-link-lib=static=sfsip");
+    println!("cargo:rustc-link-lib=static=rnnoise");
     if windows {
         println!("cargo:rustc-link-lib=static=libbaresip");
         println!("cargo:rustc-link-lib=static=re-static");
@@ -131,6 +139,7 @@ fn main() {
             println!("cargo:rustc-link-lib={lib}");
         }
         println!("cargo:rerun-if-changed=src/shim.c");
+        println!("cargo:rerun-if-changed=src/rxgain.h");
         println!("cargo:rerun-if-changed=cmake/CMakeLists.txt");
         println!("cargo:rerun-if-env-changed=OPENSSL_DIR");
         return;
@@ -149,6 +158,7 @@ fn main() {
     }
 
     println!("cargo:rerun-if-changed=src/shim.c");
+    println!("cargo:rerun-if-changed=src/rxgain.h");
     println!("cargo:rerun-if-changed=cmake/CMakeLists.txt");
 }
 
@@ -196,6 +206,49 @@ fn build_libg722(src: &Path, out: &Path, windows: bool) -> (PathBuf, PathBuf) {
         .compile("g722");
     let lib = if windows { "g722.lib" } else { "libg722.a" };
     (src.to_path_buf(), dir.join(lib))
+}
+
+/// RNNoise (Rauschunterdrückung, Release 0.2 samt Modell, unter
+/// `vendor/rnnoise`) als statische Bibliothek `rnnoise`; gibt den
+/// Header-Ordner zurück. Ohne x86-Laufzeitumschaltung: SSE2 reicht für
+/// Telefonie, und MSVC baut es ohne Sonderflags.
+fn build_rnnoise(src: &Path, out: &Path, compat: &Path) -> PathBuf {
+    let s = src.join("src");
+    let mut build = cc::Build::new();
+    build
+        .files(
+            [
+                "denoise.c",
+                "rnn.c",
+                "pitch.c",
+                "kiss_fft.c",
+                "celt_lpc.c",
+                "nnet.c",
+                "nnet_default.c",
+                "parse_lpcnet_weights.c",
+                "rnnoise_data.c",
+                "rnnoise_tables.c",
+            ]
+            .map(|f| s.join(f)),
+        )
+        .include(src.join("include"))
+        .include(&s)
+        .include(compat)
+        .define("_USE_MATH_DEFINES", None)
+        .opt_level(2)
+        .warnings(false)
+        .out_dir(out.join("rnnoise"));
+    // MSVC setzt kein `__SSE2__`; ohne landet RNNoise im langsamen, nicht
+    // MSVC-tauglichen Pfad (`restrict`). x86-64 hat SSE2 immer.
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64") {
+        build
+            .define("OPUS_X86_MAY_HAVE_SSE", None)
+            .define("OPUS_X86_MAY_HAVE_SSE2", None);
+    }
+    build.compile("rnnoise");
+    println!("cargo:rerun-if-changed={}", src.display());
+    println!("cargo:rerun-if-changed={}", compat.display());
+    src.join("include")
 }
 
 /// Ersetzungen im baresip-Quelltext: (Datei, alt, neu).

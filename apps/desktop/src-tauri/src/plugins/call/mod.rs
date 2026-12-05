@@ -112,6 +112,8 @@ pub async fn resume(app: &AppHandle) {
 /// Geänderte Softphone-Einstellungen übernehmen; während eines Gesprächs
 /// erst beim nächsten Start.
 pub async fn apply_prefs(app: &AppHandle, old: &Prefs, prefs: &Prefs) -> Result<(), String> {
+    // Rauschunterdrückung und Lautstärkeausgleich gelten sofort, auch im laufenden Gespräch
+    sf_sip::set_receive_audio(prefs.rx_denoise, prefs.rx_agc, prefs.rx_gain_db);
     if !old.softphone_changed(prefs) {
         return Ok(());
     }
@@ -299,6 +301,7 @@ async fn start_softphone(
     tx: mpsc::UnboundedSender<PhoneEvent>,
 ) -> Option<Phone> {
     let mut config = audio::softphone_config(prefs).await;
+    sf_sip::set_receive_audio(prefs.rx_denoise, prefs.rx_agc, prefs.rx_gain_db);
     config.trusted_fingerprints = trusted_sip_certs(app, host);
     let mut started = Phone::start(
         hub.clone(),

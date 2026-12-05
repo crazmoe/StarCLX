@@ -28,6 +28,7 @@ const windows = process.platform === "win32";
 const native = [
   ["libre (Baresip Foundation)", "BSD-3-Clause", "https://github.com/baresip/re", lic("libre.txt")],
   ["baresip (Baresip Foundation)", "BSD-3-Clause", "https://github.com/baresip/baresip", lic("baresip.txt")],
+  ["RNNoise 0.2 (Jean-Marc Valin, Xiph.Org, Mozilla, Amazon)", "BSD-3-Clause", "https://github.com/xiph/rnnoise", lic("rnnoise.txt")],
   ["libg722 (CMU, Steve Underwood, Sippy Software)", "Public Domain / frei", "https://github.com/sippy/libg722", lic("libg722.txt")],
   ...(windows
     ? [["OpenSSL (OpenSSL Project), statisch über vcpkg", "Apache-2.0", "https://www.openssl.org", lic("Apache-2.0.txt")]]

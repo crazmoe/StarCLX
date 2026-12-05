@@ -250,6 +250,13 @@ pub struct Prefs {
     /// Tastentöne: "rtp" (RFC 4733), "info" (SIP INFO), "auto" oder "pbx"
     /// (die Anlage spielt sie ein, wie bis 1.9.6)
     pub dtmf_mode: String,
+    /// Rauschen beim Gegenüber unterdrücken (RNNoise, nur empfangene Seite)
+    pub rx_denoise: bool,
+    /// Lautstärke leiser Gesprächspartner automatisch ausgleichen (nur die
+    /// empfangene Seite, mit Begrenzer gegen Übersteuern)
+    pub rx_agc: bool,
+    /// Feste Zusatzverstärkung der empfangenen Seite in dB (0 bis 12)
+    pub rx_gain_db: u8,
     /// Benachrichtigung über verpasste Anrufe (ohne Gruppenanrufe)
     pub notify_missed: bool,
     /// Benachrichtigung bei verpassten Gruppenanrufen
@@ -365,6 +372,9 @@ impl Default for Prefs {
             primary_on_login: false,
             primary_on_answer: false,
             dtmf_mode: "rtp".into(),
+            rx_denoise: false,
+            rx_agc: false,
+            rx_gain_db: 0,
             notify_missed: true,
             notify_missed_group: true,
             speakers: Vec::new(),

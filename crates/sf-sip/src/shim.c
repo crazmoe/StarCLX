@@ -11,11 +11,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <re.h>
+#include <rem.h>
 #include <baresip.h>
 /* re_dbg.h verlangt beides; MSVC kennt #warning nicht */
 #define DEBUG_MODULE "sfsip"
 #define DEBUG_LEVEL 7
 #include <re_dbg.h>
+#include "rxgain.h"
+#include <rnnoise.h>
 #include <openssl/evp.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>
@@ -481,6 +484,264 @@ static void mqueue_handler(int id, void *data, void *arg)
 	}
 }
 
+/*
+ * Lautstärke ausgleichen (empfangene Seite), siehe rxgain.h. Die Werte
+ * setzt Rust jederzeit über sfsip_rxgain(); der Audio-Thread liest sie pro
+ * Block. Der Filter ist immer registriert und lässt den Ton unverändert,
+ * solange beides aus ist. Er läuft als erster Filter direkt nach dem
+ * Decoder (baresip ruft Empfangsfilter in umgekehrter Reihenfolge auf).
+ */
+static volatile int rx_agc;
+static volatile int rx_gain_db;
+static volatile int rx_denoise;
+
+void sfsip_rxgain(int agc, int gain_db, int denoise)
+{
+	rx_denoise = denoise != 0;
+	if (gain_db < 0)
+		gain_db = 0;
+	if (gain_db > 12)
+		gain_db = 12;
+	rx_agc = agc != 0;
+	rx_gain_db = gain_db;
+}
+
+struct rxgain_dec {
+	struct aufilt_dec_st af; /* Basisklasse, muss zuerst stehen */
+	struct rxgain_state st;
+};
+
+static void rxgain_destructor(void *arg)
+{
+	struct rxgain_dec *st = arg;
+
+	list_unlink(&st->af.le);
+}
+
+static int rxgain_decupd(struct aufilt_dec_st **stp, void **ctx,
+			 const struct aufilt *af, struct aufilt_prm *prm,
+			 const struct audio *au)
+{
+	struct rxgain_dec *st;
+	(void)ctx;
+	(void)af;
+	(void)prm;
+	(void)au;
+
+	if (!stp)
+		return EINVAL;
+	if (*stp)
+		return 0;
+
+	st = mem_zalloc(sizeof(*st), rxgain_destructor);
+	if (!st)
+		return ENOMEM;
+	rxgain_init(&st->st);
+	*stp = (struct aufilt_dec_st *)st;
+
+	return 0;
+}
+
+static int rxgain_decode(struct aufilt_dec_st *ast, struct auframe *af)
+{
+	struct rxgain_dec *st = (struct rxgain_dec *)ast;
+	int agc = rx_agc;
+	float extra = (float)rx_gain_db;
+
+	if (!st || !af || !af->sampv || !af->sampc)
+		return 0;
+	if (!rxgain_active(agc, extra)) {
+		rxgain_init(&st->st);
+		return 0;
+	}
+
+	if (af->fmt == AUFMT_S16LE)
+		rxgain_s16(&st->st, agc, extra, af->sampv, af->sampc,
+			   af->srate, af->ch);
+	else if (af->fmt == AUFMT_FLOAT)
+		rxgain_float(&st->st, agc, extra, af->sampv, af->sampc,
+			     af->srate, af->ch);
+
+	return 0;
+}
+
+static struct aufilt rxgain_filt = {
+	.name = "sfrxgain",
+	.decupdh = rxgain_decupd,
+	.dech = rxgain_decode,
+};
+
+/*
+ * Rauschunterdrückung (empfangene Seite) mit RNNoise. RNNoise rechnet in
+ * Blöcken zu 10 ms bei 48 kHz mono; Gespräche kommen mit 8 oder 16 kHz.
+ * Der Filter rechnet deshalb hoch (FIR-Resampler aus libre), sammelt
+ * 480er-Blöcke, entrauscht sie und rechnet wieder herunter. Die Ausgabe
+ * hat 10 ms Verzögerung (vorab Stille im Puffer), damit jeder Block gleich
+ * viele Werte zurückgibt, wie er bekommt. Läuft vor dem Ausgleich, damit
+ * der nicht das Rauschen misst. Nur 16 Bit mono; alles andere geht
+ * unverändert durch.
+ */
+#define DN_FRAME 480
+#define DN_CAP   (48000 / 5) /* 200 ms bei 48 kHz */
+
+struct rxdenoise_dec {
+	struct aufilt_dec_st af; /* Basisklasse, muss zuerst stehen */
+	DenoiseState *rnn;
+	struct auresamp up, down;
+	uint32_t srate;
+	bool active;
+	int16_t tmp[DN_CAP];
+	int16_t in[DN_CAP];      /* hochgerechnet, wartet auf 480 */
+	size_t inc;
+	int16_t out[DN_CAP];     /* entrauscht, 48 kHz */
+	size_t outc;
+	float fin[DN_FRAME], fout[DN_FRAME];
+};
+
+static void rxdenoise_destructor(void *arg)
+{
+	struct rxdenoise_dec *st = arg;
+
+	list_unlink(&st->af.le);
+	if (st->rnn)
+		rnnoise_destroy(st->rnn);
+}
+
+static int rxdenoise_decupd(struct aufilt_dec_st **stp, void **ctx,
+			    const struct aufilt *af, struct aufilt_prm *prm,
+			    const struct audio *au)
+{
+	struct rxdenoise_dec *st;
+	(void)ctx;
+	(void)af;
+	(void)prm;
+	(void)au;
+
+	if (!stp)
+		return EINVAL;
+	if (*stp)
+		return 0;
+
+	st = mem_zalloc(sizeof(*st), rxdenoise_destructor);
+	if (!st)
+		return ENOMEM;
+	auresamp_init(&st->up);
+	auresamp_init(&st->down);
+	*stp = (struct aufilt_dec_st *)st;
+
+	return 0;
+}
+
+/* Für diese Abtastrate vorbereiten; false, wenn sie nicht passt */
+static bool rxdenoise_start(struct rxdenoise_dec *st, uint32_t srate)
+{
+	if (!srate || 48000 % srate)
+		return false;
+	if (!st->rnn) {
+		st->rnn = rnnoise_create(NULL);
+		if (!st->rnn)
+			return false;
+	}
+	else {
+		rnnoise_init(st->rnn, NULL);
+	}
+	auresamp_init(&st->up);
+	auresamp_init(&st->down);
+	if (srate != 48000 &&
+	    (auresamp_setup(&st->up, srate, 1, 48000, 1) ||
+	     auresamp_setup(&st->down, 48000, 1, srate, 1)))
+		return false;
+	st->srate = srate;
+	st->inc = 0;
+	memset(st->out, 0, DN_FRAME * sizeof(int16_t));
+	st->outc = DN_FRAME;
+	st->active = true;
+
+	return true;
+}
+
+static int rxdenoise_decode(struct aufilt_dec_st *ast, struct auframe *af)
+{
+	struct rxdenoise_dec *st = (struct rxdenoise_dec *)ast;
+	int16_t *v;
+	size_t n48, ratio, c, i;
+
+	if (!st || !af || !af->sampv || !af->sampc)
+		return 0;
+	if (!rx_denoise || af->fmt != AUFMT_S16LE || af->ch != 1) {
+		st->active = false;
+		return 0;
+	}
+	if ((!st->active || st->srate != af->srate) &&
+	    !rxdenoise_start(st, af->srate)) {
+		st->active = false;
+		return 0;
+	}
+
+	v = af->sampv;
+	ratio = 48000 / st->srate;
+	n48 = af->sampc * ratio;
+	if (n48 + st->inc > DN_CAP || n48 + st->outc > DN_CAP)
+		return 0; /* ungewöhnlich grosser Block: unverändert */
+
+	/* hochrechnen und anhängen */
+	if (ratio == 1) {
+		memcpy(st->in + st->inc, v, n48 * sizeof(int16_t));
+	}
+	else {
+		c = DN_CAP - st->inc;
+		if (auresamp(&st->up, st->in + st->inc, &c, v, af->sampc))
+			return 0;
+	}
+	st->inc += n48;
+
+	/* volle 10-ms-Blöcke entrauschen */
+	while (st->inc >= DN_FRAME) {
+		for (i = 0; i < DN_FRAME; i++)
+			st->fin[i] = st->in[i];
+		rnnoise_process_frame(st->rnn, st->fout, st->fin);
+		for (i = 0; i < DN_FRAME; i++) {
+			float y = st->fout[i];
+			if (y > 32767.0f)
+				y = 32767.0f;
+			if (y < -32768.0f)
+				y = -32768.0f;
+			st->out[st->outc + i] = (int16_t)lrintf(y);
+		}
+		st->outc += DN_FRAME;
+		st->inc -= DN_FRAME;
+		memmove(st->in, st->in + DN_FRAME, st->inc * sizeof(int16_t));
+	}
+
+	/* Es liegt immer genug bereit: 480 vorab plus alles bis auf den Rest
+	 * unter 480 im Eingang. Zur Sicherheit trotzdem prüfen. */
+	if (st->outc < n48)
+		return 0;
+
+	if (ratio == 1) {
+		memcpy(v, st->out, n48 * sizeof(int16_t));
+	}
+	else {
+		/* auresamp braucht beim Herunterrechnen Platz für die ganze
+		 * Eingabe: über tmp */
+		c = DN_CAP;
+		if (auresamp(&st->down, st->tmp, &c, st->out, n48) ||
+		    c != af->sampc)
+			return 0;
+		memcpy(v, st->tmp, c * sizeof(int16_t));
+	}
+	st->outc -= n48;
+	memmove(st->out, st->out + n48, st->outc * sizeof(int16_t));
+
+	return 0;
+}
+
+static struct aufilt rxdenoise_filt = {
+	.name = "sfrxdenoise",
+	.decupdh = rxdenoise_decupd,
+	.dech = rxdenoise_decode,
+};
+
 /* Thread-sicher. Gibt 0 zurück, wenn der Befehl eingereiht wurde. */
 int sfsip_cmd(int op, const char *a, const char *b)
 {
@@ -562,6 +823,12 @@ int sfsip_run(const char *config, const char *software, const char *pinlist,
 	if (err)
 		goto out;
 
+	/* Nach den Modulen, damit er zuletzt in der Liste steht und beim
+	 * Empfang als erster läuft */
+	aufilt_register(baresip_aufiltl(), &rxgain_filt);
+	/* Danach: läuft beim Empfang noch vor dem Ausgleich */
+	aufilt_register(baresip_aufiltl(), &rxdenoise_filt);
+
 	err = bevent_register(bevent_handler, NULL);
 	if (err)
 		goto out;
@@ -579,6 +846,8 @@ int sfsip_run(const char *config, const char *software, const char *pinlist,
 		emit(SFSIP_EV_ERROR, NULL, NULL, "init");
 
 	mq = mem_deref(mq);
+	aufilt_unregister(&rxgain_filt);
+	aufilt_unregister(&rxdenoise_filt);
 	bevent_unregister(bevent_handler);
 	ua_stop_all(true);
 	ua_close();
