@@ -1,0 +1,42 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Sat, 05 Dec 2026 18:15:53 +0000
+Label: StarCLX
+Origin: StarCLX
+Suite: stable
+MD5Sum:
+ 82b1aa2087493bd4f7b93aae80a8ede4              138 Release
+ 9a1f64689b5082fb382689e44c6944f6             2739 main/binary-amd64/Packages
+ d1ff32e071df9a6215c6555935dd4749             1020 main/binary-amd64/Packages.gz
+SHA1:
+ ba35d257142e2ef84cf218d7fce6ede97cfa4898              138 Release
+ c976649228a0f9414cf102ade0ac17bdc188766a             2739 main/binary-amd64/Packages
+ 98646e5c2a1ab0af739c297f243eb8f62ff9f663             1020 main/binary-amd64/Packages.gz
+SHA256:
+ 8c2bb81c40c76a17cd15e721b6ad044d819309dc36ba2eaea4c359c154ccfbf7              138 Release
+ 1787bda53f5d26425fc44e10e2a09c5515a3521909206ed05194a8afa1494544             2739 main/binary-amd64/Packages
+ 57d5cd6badc54ff7a7ac4c4685985516e8494fc26fe058b17f17fefe8dd9c70d             1020 main/binary-amd64/Packages.gz
+SHA512:
+ 384416734eacdf945e7519df6af1d149fe2c462b1700d88fe8a65b2b316c748bf881d2e94646e87ee96075529b71f19d2710099e8826be3ed6197e1883a53e85              138 Release
+ ae1c34f04a2d6193fb48743f92c1b9e972f52cca875a81b91d7df5943de6f0cc326258053850cf807fef515ef31019fdbb700829e878cf0210f74e07170743a0             2739 main/binary-amd64/Packages
+ 09373c42664387c2fecf5e1378bc801995b9dc9de3e85e58488f1fae1a1dc739177a7b77255887bd0586d36ca80752022d50bea95b2b973fbb4482af0ba433c6             1020 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEBVBU+NvGrWfgmNPWP1MLX5W/c0EFAmsUVNkACgkQP1MLX5W/
+c0E33A/8CIbqILL5KKrI2+BoyfLHKqd6wFMJbR/Xn/AsznohTIVWjx2xgyvUL3By
+s2XUyZxLLUZlrxt5k6CVwgCicl7pJPyowvkKpPyjwqsvtWWczVt53KG2IgcfaSUo
+Xv9yO1EA2ZSKctfnm0rq9WDXc5Xox8Filf8JT3ZjxN3e4UDxwJH1mtB2YsVEH4oL
+lvuZTIh1rRQOTSIyQXAlJdhcBwta8Y6l7F8Lb3v15R3Nz9gG+5Z/0wy5N6KVeeNS
+HqaOyHasUYcS4HzlZzcrarOrcSJACAbZUl8l7B7lM+tdSyIGAj6iyQIyzMgjXGSm
+uyJYbw9DYHQ5dgDvqeQF9jQ/v9pkKHl8mLE8d30I/JeyYFkfa06aXNUn3Mk0Dxmt
+FBZf1gtIb2+tIRje2UXkeyM/Jjq8hfsKJ5vGTs0kjYymJO1ujRcvdAmlsLhj/KRb
+RRVLsnolTjd4XviLYN4RuqjIkzhcFSmzsXf6bjpBlUrWneNj6aMPlLuerJb6w1rL
+KJZfwZt7Xy4v5IxQ7qkvRxR+7/6CWsR83HHHTtdpTWrtNlE2871OSRYtSxKPck0L
+b4DKg9QAo2KkHhusseXHsto78U+fs6JTen5ILutyLqTedEPLj0qI9HebQ4lQlEq2
+Nb1OHE7NhtIMAGsdtfVqyO9AHknuo+EDUTpQQcSDYUWyBXgYiPo=
+=N+nc
+-----END PGP SIGNATURE-----
