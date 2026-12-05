@@ -94,7 +94,11 @@ fn main() {
         },
     );
 
-    let rnnoise_include = build_rnnoise(&vendor.join("rnnoise"), &out);
+    let rnnoise_include = build_rnnoise(
+        &vendor.join("rnnoise"),
+        &out,
+        &root.join("src/rnnoise-compat"),
+    );
 
     let mut shim_cfg = cmake::Config::new(root.join("cmake"));
     shim_cfg
@@ -208,9 +212,10 @@ fn build_libg722(src: &Path, out: &Path, windows: bool) -> (PathBuf, PathBuf) {
 /// `vendor/rnnoise`) als statische Bibliothek `rnnoise`; gibt den
 /// Header-Ordner zurück. Ohne x86-Laufzeitumschaltung: SSE2 reicht für
 /// Telefonie, und MSVC baut es ohne Sonderflags.
-fn build_rnnoise(src: &Path, out: &Path) -> PathBuf {
+fn build_rnnoise(src: &Path, out: &Path, compat: &Path) -> PathBuf {
     let s = src.join("src");
-    cc::Build::new()
+    let mut build = cc::Build::new();
+    build
         .files(
             [
                 "denoise.c",
@@ -228,12 +233,21 @@ fn build_rnnoise(src: &Path, out: &Path) -> PathBuf {
         )
         .include(src.join("include"))
         .include(&s)
+        .include(compat)
         .define("_USE_MATH_DEFINES", None)
         .opt_level(2)
         .warnings(false)
-        .out_dir(out.join("rnnoise"))
-        .compile("rnnoise");
+        .out_dir(out.join("rnnoise"));
+    // MSVC setzt kein `__SSE2__`; ohne landet RNNoise im langsamen, nicht
+    // MSVC-tauglichen Pfad (`restrict`). x86-64 hat SSE2 immer.
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64") {
+        build
+            .define("OPUS_X86_MAY_HAVE_SSE", None)
+            .define("OPUS_X86_MAY_HAVE_SSE2", None);
+    }
+    build.compile("rnnoise");
     println!("cargo:rerun-if-changed={}", src.display());
+    println!("cargo:rerun-if-changed={}", compat.display());
     src.join("include")
 }
 
