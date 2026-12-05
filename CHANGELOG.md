@@ -2,7 +2,8 @@
 
 ## 2.3.0 – 2026-12-05
 
-- Softphone: Leise Gesprächspartner lassen sich ausgleichen. Neu unter Einstellungen → Telefonie → Audio → „Lautstärke des Gegenübers“: „Leise Gesprächspartner automatisch ausgleichen“ hebt leise Stimmen um bis zu 18 dB an und dämpft sehr laute; dazu eine feste Zusatzverstärkung von 0 bis +12 dB. Ein Begrenzer verhindert Übersteuern. Gilt nur für das, was man hört (das eigene Mikrofon bleibt unverändert), unter Linux und Windows, sofort nach dem Speichern, auch im laufenden Gespräch. In Pausen bleibt die Verstärkung stehen, damit Rauschen nicht hochgezogen wird. Standard: aus. Vorgaben per starclxrc: `rx_agc`, `rx_gain_db`
+- Softphone: Rauschen beim Gegenüber lässt sich unterdrücken. Neu unter Einstellungen → Telefonie → Audio → „Ton des Gegenübers“: „Rauschen beim Gegenüber unterdrücken“ filtert Rauschen, Lüfter und Tastaturgeräusche heraus (RNNoise 0.2, BSD-Lizenz, fest eingebaut, Linux und Windows). Die Stimme bleibt praktisch gleich laut; bei sehr schlechten Leitungen kann sie etwas künstlich klingen. Kostet rund 20 ms zusätzliche Verzögerung. Standard: aus. Vorgabe per starclxrc: `rx_denoise`
+- Softphone: Leise Gesprächspartner lassen sich ausgleichen. Ebenfalls unter „Ton des Gegenübers“: „Leise Gesprächspartner automatisch ausgleichen“ hebt leise Stimmen um bis zu 18 dB an und dämpft sehr laute; dazu eine feste Zusatzverstärkung von 0 bis +12 dB. Ein Begrenzer verhindert Übersteuern. Gilt nur für das, was man hört (das eigene Mikrofon bleibt unverändert), unter Linux und Windows, sofort nach dem Speichern, auch im laufenden Gespräch. In Pausen bleibt die Verstärkung stehen, damit Rauschen nicht hochgezogen wird. Standard: aus. Vorgaben per starclxrc: `rx_agc`, `rx_gain_db`
 
 ## 2.2.9 – 2026-12-03
 

@@ -12,6 +12,8 @@ export type Prefs = {
   primary_on_answer: boolean;
   /** Tastentöne: "rtp" (RFC 4733), "info" (SIP INFO), "auto" oder "pbx" (über die Anlage) */
   dtmf_mode: string;
+  /** Rauschen beim Gegenüber unterdrücken (RNNoise) */
+  rx_denoise: boolean;
   /** Lautstärke des Gegenübers automatisch ausgleichen */
   rx_agc: boolean;
   /** Feste Zusatzverstärkung des Gegenübers in dB (0 bis 12) */

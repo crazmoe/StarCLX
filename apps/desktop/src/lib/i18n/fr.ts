@@ -789,9 +789,10 @@ const dict: Record<string, string> = {
   "GNOME mit Wayland lässt Programme ihre Fenster nicht selbst an den Bildschirmrand legen. Das übernimmt die mitgelieferte GNOME-Erweiterung „StarCLX-Leisten“ für VIP-Leiste und Schnellwahl.": "GNOME sous Wayland ne permet pas aux applications d’ancrer elles-mêmes leurs fenêtres au bord de l’écran. L’extension GNOME fournie « StarCLX-Leisten » s’en charge pour la barre VIP et la numérotation rapide.",
   "Erweiterung installieren": "Installer l’extension",
   "Erweiterung einschalten": "Activer l’extension",
-  "Lautstärke des Gegenübers": "Volume de l’interlocuteur",
   "Leise Gesprächspartner automatisch ausgleichen": "Compenser automatiquement les interlocuteurs trop faibles",
   "Zusätzliche Verstärkung": "Amplification supplémentaire",
-  "Hebt leise Gesprächspartner an und dämpft sehr laute; ein Begrenzer verhindert Übersteuern. Gilt nur für das, was du hörst, sofort nach dem Speichern, auch im laufenden Gespräch. Rauschen beim Gegenüber wird dabei ebenfalls lauter.": "Augmente le volume des interlocuteurs trop faibles et réduit celui des très forts ; un limiteur évite la saturation. S’applique uniquement à ce que vous entendez, dès l’enregistrement, même pendant un appel. Le bruit de fond de l’interlocuteur est aussi amplifié.",
+  "Ton des Gegenübers": "Son de l’interlocuteur",
+  "Rauschen beim Gegenüber unterdrücken": "Supprimer le bruit de fond de l’interlocuteur",
+  "Die Rauschunterdrückung filtert Rauschen, Lüfter und Tastaturgeräusche heraus; bei sehr schlechten Leitungen kann die Stimme etwas künstlich klingen. Der Ausgleich hebt leise Gesprächspartner an und dämpft sehr laute; ein Begrenzer verhindert Übersteuern. Gilt nur für das, was du hörst, sofort nach dem Speichern, auch im laufenden Gespräch.": "La suppression du bruit filtre le souffle, les ventilateurs et les bruits de clavier ; sur les lignes de très mauvaise qualité, la voix peut sembler un peu artificielle. La compensation augmente le volume des interlocuteurs trop faibles et réduit celui des très forts ; un limiteur évite la saturation. S’applique uniquement à ce que vous entendez, dès l’enregistrement, même pendant un appel.",
 };
 export default dict;
