@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.2 – 2026-12-05
+
+- Abhängigkeit aktualisiert: rustls 0.23.47 (TLS-Bibliothek, Fehlerbehebungen, keine sichtbare Änderung)
+
 ## 2.3.1 – 2026-12-05
 
 - Abhängigkeiten aktualisiert: sha2 0.11.3 und cc 1.12.0 (Fehlerbehebungen, keine sichtbare Änderung)
