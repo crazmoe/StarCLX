@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.3 – 2026-12-12
+
+- Unterbau aktualisiert: Tauri 2.13 (Fenster- und Webansicht-Grundlage, Rust- und Oberflächenteil gemeinsam), dazu GTK-Anbindung 0.19 und WebKitGTK-Anbindung 3 unter Linux. Keine sichtbare Änderung beabsichtigt
+- Abhängigkeiten aktualisiert: serde, serde_json, rustls 0.23.48, rcgen, getrandom, cc (Fehlerbehebungen, keine sichtbare Änderung)
+
 ## 2.3.2 – 2026-12-05
 
 - Abhängigkeit aktualisiert: rustls 0.23.47 (TLS-Bibliothek, Fehlerbehebungen, keine sichtbare Änderung)
