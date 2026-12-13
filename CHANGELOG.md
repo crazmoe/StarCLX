@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.4 – 2026-12-13
+
+- Linux: Absturz beim Start unter Wayland behoben (Debian 13 mit GNOME, „Speicherzugriffsfehler“, #241). StarCLX lud beim Start testweise gtk-layer-shell und entlud es wieder; ab gtk-layer-shell 0.9 führt das Entladen zum Absturz. Unter GNOME und X11 wird die Bibliothek jetzt gar nicht mehr geladen und sonst nie mehr entladen
+
 ## 2.3.3 – 2026-12-12
 
 - Unterbau aktualisiert: Tauri 2.13 (Fenster- und Webansicht-Grundlage, Rust- und Oberflächenteil gemeinsam), dazu GTK-Anbindung 0.19 und WebKitGTK-Anbindung 3 unter Linux. Keine sichtbare Änderung beabsichtigt

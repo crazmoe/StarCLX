@@ -257,17 +257,35 @@ pub(crate) mod imp {
         gtk::gdk::Display::default().is_some_and(|d| d.type_().name() == "GdkX11Display")
     }
 
+    /// GNOME (Mutter) kann kein layer-shell
+    fn gnome() -> bool {
+        std::env::var("XDG_CURRENT_DESKTOP")
+            .is_ok_and(|d| d.split(':').any(|p| p.eq_ignore_ascii_case("gnome")))
+    }
+
     /// gtk-layer-shell, wenn installiert und vom Compositor unterstützt
     pub(crate) fn layer_shell() -> Option<&'static Library> {
         static LIB: OnceLock<Option<Library>> = OnceLock::new();
         LIB.get_or_init(|| {
+            // Unter X11 und GNOME gibt es kein layer-shell: gar nicht erst laden
+            if x11() || gnome() {
+                return None;
+            }
             let lib = unsafe { Library::new("libgtk-layer-shell.so.0") }.ok()?;
             let supported = unsafe {
                 lib.get::<unsafe extern "C" fn() -> c_int>(b"gtk_layer_is_supported\0")
                     .map(|f| f() != 0)
                     .unwrap_or(true)
             };
-            supported.then_some(lib)
+            if supported {
+                Some(lib)
+            } else {
+                // Nie wieder entladen: gtk-layer-shell ab 0.9 hängt sich beim
+                // Laden in libwayland-client ein; dlclose führt danach zum
+                // Absturz (Issue #241, Debian 13)
+                std::mem::forget(lib);
+                None
+            }
         })
         .as_ref()
     }
