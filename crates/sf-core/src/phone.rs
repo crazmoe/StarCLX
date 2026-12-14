@@ -320,6 +320,11 @@ impl Phone {
                 .await
                 .map_err(|e| PhoneError::Register(e.to_string()))?;
             if valid {
+                // baresip prüft selbst nur mit den Stammzertifikaten, die es
+                // kennt (unter Windows die, die gerade im Speicher liegen),
+                // und holt keine fehlenden Zwischenzertifikate nach. Was das
+                // System als gültig ansieht, gilt deshalb auch dort.
+                config.trusted_fingerprints = vec![fingerprint];
                 None
             } else if config
                 .trusted_fingerprints

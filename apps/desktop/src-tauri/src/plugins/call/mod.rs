@@ -311,17 +311,26 @@ async fn start_softphone(
         tx.clone(),
     )
     .await;
-    // Bisher galt das SIP-Zertifikat bei Cloud-Anlagen und bestätigten
-    // Zertifikaten ungeprüft. Beim ersten Mal dort wird es deshalb ohne
-    // Rückfrage übernommen; ändert es sich später, fragt der Client.
-    if let Err(sf_core::phone::PhoneError::UntrustedSipCertificate { fingerprint }) = &started
-        && !settings::load(app).sip_certs.contains_key(host)
-        && (is_cloud(app).await || certs::is_confirmed(host).await)
-    {
-        tracing::info!(%host, %fingerprint, "SIP-Zertifikat beim ersten Mal übernommen");
-        remember_sip_cert(app, host, fingerprint);
-        config.trusted_fingerprints = trusted_sip_certs(app, host);
-        started = Phone::start(hub.clone(), host, &config, env!("CARGO_PKG_VERSION"), tx).await;
+    // SIP-Zertifikat, das nicht nach dem System gilt (meist eines der
+    // Anlagen-eigenen CA): Ist die Anlage selbst ausgewiesen, weil gRPC oder
+    // Web ein gültiges Zertifikat haben (Let's Encrypt o. ä., Cloud), gilt
+    // es ohne Rückfrage, auch wenn es sich ändert. Hat der Benutzer nur das
+    // gRPC-Zertifikat bestätigt, wird es beim ersten Mal übernommen; ändert
+    // es sich später, fragt der Client.
+    if let Err(sf_core::phone::PhoneError::UntrustedSipCertificate { fingerprint }) = &started {
+        let pinned = settings::load(app).sip_certs.contains_key(host);
+        let take = match certs::pbx_trust(host).await {
+            certs::PbxTrust::System => true,
+            _ if is_cloud(app).await => true,
+            certs::PbxTrust::Confirmed => !pinned,
+            certs::PbxTrust::Unknown => false,
+        };
+        if take {
+            tracing::info!(%host, %fingerprint, pinned, "SIP-Zertifikat ohne Rückfrage übernommen");
+            remember_sip_cert(app, host, fingerprint);
+            config.trusted_fingerprints = trusted_sip_certs(app, host);
+            started = Phone::start(hub.clone(), host, &config, env!("CARGO_PKG_VERSION"), tx).await;
+        }
     }
     match started {
         Ok(phone) => {

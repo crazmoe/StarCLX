@@ -34,17 +34,37 @@ pub fn normalize_server(server: &str) -> String {
     }
 }
 
-/// Gilt das Zertifikat der Anlage nur, weil der Benutzer es bestätigt hat?
-/// Dann prüft auch das Softphone das Zertifikat nicht gegen die
-/// Systemzertifikate: die Anlage nutzt für SIP ein Zertifikat ihrer eigenen
-/// CA, und baresip kann keine einzelnen Zertifikate bestätigen. Geprüft wird
-/// das Zertifikat selbst, nicht die Adresse, weil dieselbe Anlage über
+/// Wie sehr ist die Anlage selbst als echt ausgewiesen? Maßgeblich für
+/// das SIP-Zertifikat, das baresip nicht selbst bestätigen lassen kann:
+/// Die Anlage nutzt für SIP oft ein Zertifikat ihrer eigenen CA, auch wenn
+/// Web und gRPC ein Zertifikat von Let's Encrypt o. ä. haben.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PbxTrust {
+    /// gRPC- oder Web-Port hat ein nach dem System gültiges Zertifikat
+    System,
+    /// Das Zertifikat am gRPC-Port gilt, weil der Benutzer es bestätigt hat
+    Confirmed,
+    /// Nicht geprüft (nicht erreichbar o. ä.)
+    Unknown,
+}
+
+/// Geprüft wird zuerst der gRPC-Port, weil der immer TLS spricht (auch wenn
+/// die Anlage per `http://` angemeldet wurde), dann der Web-Port. Geprüft
+/// wird das Zertifikat selbst, nicht die Adresse, weil dieselbe Anlage über
 /// Hostname und IP erreichbar ist.
-///
-/// Geprüft wird der gRPC-Port, weil der immer TLS spricht (auch wenn die
-/// Anlage per `http://` angemeldet wurde).
-pub async fn is_confirmed(host: &str) -> bool {
-    sf_tls::is_confirmed(host, sf_onehub::DEFAULT_PORT).await
+pub async fn pbx_trust(host: &str) -> PbxTrust {
+    let mut result = PbxTrust::Unknown;
+    for port in [sf_onehub::DEFAULT_PORT, 443] {
+        match sf_tls::trust_of(host, port).await {
+            Ok(sf_tls::Trust::System) => return PbxTrust::System,
+            Ok(sf_tls::Trust::Confirmed) if port == sf_onehub::DEFAULT_PORT => {
+                result = PbxTrust::Confirmed;
+            }
+            Ok(_) => {}
+            Err(e) => tracing::debug!(error = %e, host, port, "Zertifikat nicht geprüft"),
+        }
+    }
+    result
 }
 
 fn host_of(server: &str) -> Option<String> {
@@ -55,18 +75,36 @@ fn host_of(server: &str) -> Option<String> {
 }
 
 /// Erstes nicht vertrauenswürdiges Zertifikat der Anlage, sonst `None`.
+///
+/// Hat der Web-Port ein nach dem System gültiges Zertifikat (z. B. Let's
+/// Encrypt), ist die Anlage damit ausgewiesen: Ein eigenes Zertifikat am
+/// gRPC-Port wird dann ohne Rückfrage übernommen.
 #[tauri::command]
-pub async fn check_certificate(server: String) -> Result<Option<UntrustedCert>, String> {
+pub async fn check_certificate(
+    app: AppHandle,
+    server: String,
+) -> Result<Option<UntrustedCert>, String> {
     let url = url::Url::parse(&normalize_server(&server)).map_err(|e| e.to_string())?;
     let host = host_of(url.as_str()).ok_or(crate::i18n::t("Server-Adresse ohne Hostname"))?;
     let mut ports = vec![sf_onehub::DEFAULT_PORT];
     if url.scheme() == "https" {
         ports.insert(0, url.port_or_known_default().unwrap_or(443));
     }
+    let mut web_valid = false;
     for port in ports {
-        match sf_tls::probe(&host, port).await {
-            Ok(None) => {}
-            Ok(Some(cert)) => {
+        match sf_tls::trust_of(&host, port).await {
+            Ok(sf_tls::Trust::System) => web_valid |= port != sf_onehub::DEFAULT_PORT,
+            Ok(sf_tls::Trust::Confirmed) => {}
+            Ok(sf_tls::Trust::Untrusted(cert)) if web_valid => {
+                tracing::info!(
+                    %host,
+                    port,
+                    fingerprint = %cert.fingerprint,
+                    "Zertifikat übernommen: Web-Zertifikat der Anlage ist gültig"
+                );
+                trust_certificate(app.clone(), server.clone(), cert.fingerprint);
+            }
+            Ok(sf_tls::Trust::Untrusted(cert)) => {
                 return Ok(Some(UntrustedCert {
                     host,
                     port,

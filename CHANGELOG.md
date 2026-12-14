@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.3.5 – 2026-12-14
+
+- Zertifikate: Anlagen mit gültigem Zertifikat (z. B. Let's Encrypt) fragen nicht mehr nach. Das Zertifikat wird jetzt so geprüft, wie es das Betriebssystem tut; unter Windows holt das fehlende Zwischen- und Stammzertifikate selbst nach, die vorher zu einer Rückfrage führten
+- SIP-Zertifikat: Nutzt die Anlage für SIP ein eigenes Zertifikat, gilt es ohne Rückfrage, sobald Web oder gRPC der Anlage ein gültiges Zertifikat haben, auch wenn es sich später ändert. Beim Anmelden wird ein eigenes Zertifikat am gRPC-Port aus demselben Grund ohne Rückfrage übernommen
+- Ein einmal bestätigtes selbstsigniertes Zertifikat bleibt wie bisher gespeichert; nachgefragt wird nur, wenn es sich ändert
 ## 2.3.4 – 2026-12-13
 
 - Linux: Absturz beim Start unter Wayland behoben (Debian 13 mit GNOME, „Speicherzugriffsfehler“, #241). StarCLX lud beim Start testweise gtk-layer-shell und entlud es wieder; ab gtk-layer-shell 0.9 führt das Entladen zum Absturz. Unter GNOME und X11 wird die Bibliothek jetzt gar nicht mehr geladen und sonst nie mehr entladen

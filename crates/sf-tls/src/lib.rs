@@ -84,6 +84,26 @@ fn provider() -> Arc<CryptoProvider> {
     PROVIDER.clone()
 }
 
+/// Prüfung, wie sie das Betriebssystem selbst macht: unter Windows über
+/// die CryptoAPI (holt fehlende Zwischen- und Stammzertifikate nach, etwa
+/// das von Let's Encrypt, wenn es noch nicht im Speicher des Systems liegt),
+/// unter macOS über das Security-Framework, sonst mit den Stammzertifikaten
+/// des Systems. Fällt nur dann auf die eigene Prüfung zurück, wenn die des
+/// Systems nicht startet.
+fn system() -> Arc<dyn ServerCertVerifier> {
+    static SYSTEM: LazyLock<Arc<dyn ServerCertVerifier>> =
+        LazyLock::new(
+            || match rustls_platform_verifier::Verifier::new(provider()) {
+                Ok(v) => Arc::new(v),
+                Err(e) => {
+                    tracing::warn!(error = %e, "Zertifikatsprüfung des Systems nicht verfügbar");
+                    webpki()
+                }
+            },
+        );
+    SYSTEM.clone()
+}
+
 fn webpki() -> Arc<WebPkiServerVerifier> {
     static WEBPKI: LazyLock<Arc<WebPkiServerVerifier>> = LazyLock::new(|| {
         let mut roots = RootCertStore::empty();
@@ -104,7 +124,7 @@ fn webpki() -> Arc<WebPkiServerVerifier> {
 /// Zertifikat für die Anlage bestätigt).
 #[derive(Debug)]
 pub struct Verifier {
-    inner: Arc<WebPkiServerVerifier>,
+    inner: Arc<dyn ServerCertVerifier>,
 }
 
 impl ServerCertVerifier for Verifier {
@@ -123,9 +143,9 @@ impl ServerCertVerifier for Verifier {
             ocsp_response,
             now,
         ) {
-            Err(rustls::Error::InvalidCertificate(_)) if is_trusted(end_entity) => {
-                Ok(ServerCertVerified::assertion())
-            }
+            // Nicht nur InvalidCertificate: die Prüfung des Systems meldet
+            // manches als General. Bestätigt ist genau dieses Zertifikat.
+            Err(_) if is_trusted(end_entity) => Ok(ServerCertVerified::assertion()),
             other => other,
         }
     }
@@ -154,7 +174,7 @@ impl ServerCertVerifier for Verifier {
 }
 
 pub fn verifier() -> Arc<Verifier> {
-    Arc::new(Verifier { inner: webpki() })
+    Arc::new(Verifier { inner: system() })
 }
 
 /// rustls-Konfiguration mit [`Verifier`], ohne ALPN.
@@ -188,6 +208,30 @@ pub async fn probe(host: &str, port: u16) -> Result<Option<Untrusted>, Error> {
     })
 }
 
+/// Wie das Zertifikat an `host:port` gilt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Trust {
+    /// Nach den Systemzertifikaten samt Hostname (z. B. Let's Encrypt)
+    System,
+    /// Nur, weil der Benutzer genau dieses Zertifikat bestätigt hat
+    Confirmed,
+    /// Weder noch: der Benutzer muss es bestätigen
+    Untrusted(Untrusted),
+}
+
+/// Prüft das Zertifikat an `host:port` (siehe [`Trust`]).
+pub async fn trust_of(host: &str, port: u16) -> Result<Trust, Error> {
+    let (fingerprint, reason) = inspect(host, port).await?;
+    Ok(match reason {
+        None => Trust::System,
+        Some(_) if TRUSTED.read().unwrap().contains(&fingerprint) => Trust::Confirmed,
+        Some(reason) => Trust::Untrusted(Untrusted {
+            fingerprint,
+            reason,
+        }),
+    })
+}
+
 /// Fingerabdruck des Zertifikats an `host:port` und ob es nach den
 /// Systemzertifikaten (samt Hostname) gilt, ohne bestätigte Ausnahmen.
 pub async fn peer_certificate(host: &str, port: u16) -> Result<(String, bool), Error> {
@@ -213,7 +257,7 @@ pub async fn is_confirmed(host: &str, port: u16) -> bool {
 async fn inspect(host: &str, port: u16) -> Result<(String, Option<String>), Error> {
     let name = ServerName::try_from(host.to_owned()).map_err(|_| Error::ServerName(host.into()))?;
     let seen = Arc::new(Probe {
-        inner: webpki(),
+        inner: system(),
         seen: Mutex::default(),
     });
     let config = ClientConfig::builder_with_provider(provider())
@@ -244,7 +288,7 @@ async fn inspect(host: &str, port: u16) -> Result<(String, Option<String>), Erro
 /// bestätigte Zertifikate) und bricht den Handshake bei einem Fehler ab.
 #[derive(Debug)]
 struct Probe {
-    inner: Arc<WebPkiServerVerifier>,
+    inner: Arc<dyn ServerCertVerifier>,
     seen: Mutex<Option<(String, Option<String>)>>,
 }
 
@@ -267,7 +311,7 @@ impl ServerCertVerifier for Probe {
         let reason = match &result {
             Ok(_) => None,
             Err(rustls::Error::InvalidCertificate(e)) => Some(format!("{e:?}")),
-            Err(_) => return result,
+            Err(e) => Some(e.to_string()),
         };
         *self.seen.lock().unwrap() = Some((fingerprint(end_entity), reason));
         result
@@ -351,9 +395,15 @@ mod tests {
         // Auch unter der IP, auf die das Zertifikat nicht ausgestellt ist
         assert!(is_confirmed("127.0.0.1", port).await);
 
+        assert_eq!(trust_of("localhost", port).await.unwrap(), Trust::Confirmed);
+
         // Anderes Zertifikat unter derselben Adresse: wieder nachfragen
         let (other, _) = self_signed_server().await;
         assert!(probe("localhost", other).await.unwrap().is_some());
+        assert!(matches!(
+            trust_of("localhost", other).await.unwrap(),
+            Trust::Untrusted(_)
+        ));
         set_trusted([]);
     }
 }
