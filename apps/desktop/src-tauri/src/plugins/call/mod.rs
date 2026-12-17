@@ -4,8 +4,8 @@
 //! Tischtelefon); ohne Softphone steuert es die Anrufe weiter über die Anlage.
 
 use serde::Serialize;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use sf_core::phone::{CallPhase, Phone, PhoneEvent};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::{Mutex, mpsc};
 
