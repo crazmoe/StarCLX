@@ -4,6 +4,7 @@
 //! Tischtelefon); ohne Softphone steuert es die Anrufe weiter über die Anlage.
 
 use serde::Serialize;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use sf_core::phone::{CallPhase, Phone, PhoneEvent};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::{Mutex, mpsc};
@@ -207,10 +208,17 @@ async fn start_phone(app: AppHandle, hub: sf_onehub::OneHub, host: String) {
     }
     while let Some(ev) = rx.recv().await {
         match ev {
-            PhoneEvent::Registered { ok, detail } => update_phone_status(&app, |s| {
-                s.state = if ok { "ready" } else { "error" }.into();
-                s.detail = detail;
-            }),
+            PhoneEvent::Registered { ok, detail } => {
+                if ok {
+                    REGISTER_FAILURES.store(0, Ordering::SeqCst);
+                } else {
+                    schedule_recovery(&app, &detail);
+                }
+                update_phone_status(&app, |s| {
+                    s.state = if ok { "ready" } else { "error" }.into();
+                    s.detail = detail;
+                })
+            }
             PhoneEvent::Calls {
                 calls,
                 muted,
@@ -345,6 +353,17 @@ async fn start_softphone(
         }
         Err(e) => {
             tracing::warn!(error = %e, "Softphone nicht gestartet");
+            // Neustart nach gescheiterter Registrierung: weiter versuchen,
+            // ausser der Benutzer muss etwas tun (Zertifikat, Recht)
+            if REGISTER_FAILURES.load(Ordering::SeqCst) > 0
+                && !matches!(
+                    e,
+                    sf_core::phone::PhoneError::NoProvisioningRight(_)
+                        | sf_core::phone::PhoneError::UntrustedSipCertificate { .. }
+                )
+            {
+                schedule_recovery(app, &e.to_string());
+            }
             let detail = match &e {
                 sf_core::phone::PhoneError::NoProvisioningRight(_) => t(
                     "Für deinen Benutzer ist auf der Anlage kein Softphone freigeschaltet (Lizenz oder Recht „uci_autoprovisioning“ fehlt). Anrufe laufen über dein primäres Telefon. Der Administrator kann es unter Benutzer → Rechte freischalten.",
@@ -638,6 +657,51 @@ pub async fn retry_if_unavailable(app: &AppHandle) {
         tracing::info!("Rechte geändert, versuche das Softphone erneut");
         restart_phone(app).await;
     }
+}
+
+/// Fehlgeschlagene Neu-Registrierungen in Folge (für die Wartezeit)
+static REGISTER_FAILURES: AtomicU32 = AtomicU32::new(0);
+/// Zählt geplante Neustarts; nur der zuletzt geplante läuft
+static RECOVERY: AtomicU64 = AtomicU64::new(0);
+
+/// Wartezeit vor dem n-ten Neustart nach gescheiterter Registrierung:
+/// 15 s, 30 s, 1, 2, 4 Minuten, danach alle 5 Minuten
+fn recovery_delay(failures: u32) -> std::time::Duration {
+    let secs = 15u64 << failures.saturating_sub(1).min(5);
+    std::time::Duration::from_secs(secs.min(300))
+}
+
+/// Scheitert das Neu-Registrieren des Softphones (z. B. nach rund 54 Minuten,
+/// wenn die Anmeldung bei der Anlage abläuft, Issue #247), versucht baresip
+/// es nur mit derselben Adresse, denselben Zugangsdaten und demselben
+/// Zertifikat erneut, in immer längeren Abständen. Das Softphone bleibt dann
+/// abgemeldet: Anrufe klingeln nicht, Wählen tut nichts. Deshalb neu
+/// starten wie nach dem Aufwachen: frische Zugangsdaten, Adresse und
+/// Zertifikatsprüfung. Während eines Gesprächs erst danach.
+fn schedule_recovery(app: &AppHandle, reason: &str) {
+    let failures = REGISTER_FAILURES.fetch_add(1, Ordering::SeqCst) + 1;
+    let delay = recovery_delay(failures);
+    let token = RECOVERY.fetch_add(1, Ordering::SeqCst) + 1;
+    tracing::warn!(%reason, failures, secs = delay.as_secs(), "Softphone-Registrierung gescheitert, Neustart geplant");
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut delay = delay;
+        loop {
+            tokio::time::sleep(delay).await;
+            if RECOVERY.load(Ordering::SeqCst) != token
+                || REGISTER_FAILURES.load(Ordering::SeqCst) == 0
+                || !settings::load(&app).prefs.softphone
+            {
+                return; // inzwischen wieder angemeldet oder neu geplant
+            }
+            if !busy(&app) {
+                break;
+            }
+            delay = std::time::Duration::from_secs(15);
+        }
+        tracing::info!("Starte das Softphone nach gescheiterter Registrierung neu");
+        restart_phone(&app).await;
+    });
 }
 
 async fn restart_phone(app: &AppHandle) {
