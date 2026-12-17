@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.3.6 – 2026-12-17
+
+- Softphone: Scheitert das regelmässige Neu-Anmelden des Softphones bei der Anlage (z. B. nach rund 54 Minuten an einer STARFACE Cloud, #247), startet StarCLX das Softphone selbst neu, mit frischen Zugangsdaten, frisch aufgelöster Adresse und neuer Zertifikatsprüfung. Vorher blieb es abgemeldet: Anrufe klingelten nicht und Wählen tat nichts, bis man sich ab- und wieder anmeldete. Wartezeit 15 s, danach länger (höchstens 5 Minuten); während eines Gesprächs erst danach
+
 ## 2.3.5 – 2026-12-14
 
 - Zertifikate: Anlagen mit gültigem Zertifikat (z. B. Let's Encrypt) fragen nicht mehr nach. Das Zertifikat wird jetzt so geprüft, wie es das Betriebssystem tut; unter Windows holt das fehlende Zwischen- und Stammzertifikate selbst nach, die vorher zu einer Rückfrage führten
