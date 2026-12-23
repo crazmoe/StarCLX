@@ -453,9 +453,30 @@ impl Phone {
             requested_call_id: None,
             phone_id: phone.clone().map(|id| v1::types::PhoneId { id }),
         };
+        let via_softphone = phone.is_some() && phone == self.phone_id;
+        tracing::info!(
+            phone = phone.as_deref().unwrap_or("-"),
+            softphone = via_softphone,
+            "Wähle über die Anlage"
+        );
         match self.hub.call().place_call(req).await {
             Ok(resp) => {
                 let call = id_of(&resp.into_inner().call_id);
+                tracing::info!(%call, "Anlage hat den Anruf angenommen");
+                // Ruft die Anlage das Softphone nicht zurück, passiert für
+                // den Benutzer einfach nichts. Das steht dann im Protokoll.
+                if via_softphone && self.sip.is_some() {
+                    let inner = self.inner.clone();
+                    let call = call.clone();
+                    tokio::spawn(async move {
+                        tokio::time::sleep(DIAL_WINDOW + Duration::from_secs(1)).await;
+                        let mut inner = inner.lock().unwrap();
+                        if inner.dial_until.is_some_and(|t| Instant::now() >= t) {
+                            inner.dial_until = None;
+                            tracing::warn!(%call, "Anlage hat das Softphone nach dem Wählen nicht angerufen (Softphone abgemeldet oder anderes primäres Telefon?)");
+                        }
+                    });
+                }
                 if let Some(phone) = phone.filter(|p| Some(p) != self.phone_id.as_ref())
                     && !call.is_empty()
                 {
@@ -465,6 +486,7 @@ impl Phone {
             }
             Err(e) => {
                 self.inner.lock().unwrap().dial_until = None;
+                tracing::warn!(error = %e, "Anlage lehnt das Wählen ab");
                 Err(sf_onehub::Error::from(e).into())
             }
         }

@@ -253,7 +253,7 @@ async fn complete(hub: &OneHub, p: &mut Participant) {
 }
 
 /// Interne Hauptnummer des Benutzers, sonst seine erste interne Nummer
-fn internal_number(user: &v1::types::User) -> String {
+pub(crate) fn internal_number(user: &v1::types::User) -> String {
     use v1::types::phone_number::Number;
     let internal =
         |n: &&v1::types::PhoneNumber| matches!(n.number, Some(Number::InternalNumber(_)));

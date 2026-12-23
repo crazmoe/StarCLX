@@ -1205,6 +1205,7 @@ pub fn run() {
             plugins::conference::conference_start,
             chat::pick_download_dir,
             log::log_export,
+            log::log_diagnosis,
             log::log_open_dir,
             support::support_info,
             support::support_notice_seen,

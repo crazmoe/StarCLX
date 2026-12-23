@@ -794,5 +794,8 @@ const dict: Record<string, string> = {
   "Ton des Gegenübers": "Audio from the other party",
   "Rauschen beim Gegenüber unterdrücken": "Suppress background noise from the other party",
   "Die Rauschunterdrückung filtert Rauschen, Lüfter und Tastaturgeräusche heraus; bei sehr schlechten Leitungen kann die Stimme etwas künstlich klingen. Der Ausgleich hebt leise Gesprächspartner an und dämpft sehr laute; ein Begrenzer verhindert Übersteuern. Gilt nur für das, was du hörst, sofort nach dem Speichern, auch im laufenden Gespräch.": "Noise suppression filters out hiss, fans and keyboard noise; on very poor lines the voice may sound slightly artificial. Leveling raises quiet callers and lowers very loud ones; a limiter prevents distortion. Applies only to what you hear, right after saving, even during a call.",
+  "Diagnose kopieren": "Copy diagnostics",
+  "Diagnose kopiert. Füge sie ins Issue ein (Strg+V).": "Diagnostics copied. Paste them into the issue (Ctrl+V).",
+  "„Diagnose kopieren“ direkt nach einem Fehler: kopiert den Zustand des Telefons und das Protokoll der letzten 15 Minuten, zum Einfügen in ein Issue.": "Use “Copy diagnostics” right after a problem: it copies the phone status and the log of the last 15 minutes for pasting into an issue.",
 };
 export default dict;

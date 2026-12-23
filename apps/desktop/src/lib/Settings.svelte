@@ -326,6 +326,16 @@
     }
   }
 
+  async function copyDiagnosis() {
+    try {
+      const text = await invoke<string>("log_diagnosis");
+      await navigator.clipboard.writeText(text);
+      notice = t("Diagnose kopiert. Füge sie ins Issue ein (Strg+V).");
+    } catch (e) {
+      notice = String(e);
+    }
+  }
+
   async function exportLog() {
     try {
       const path = await invoke<string | null>("log_export");
@@ -813,7 +823,9 @@
         <h3>{t("Protokoll")}</h3>
         <div class="card">
           <p class="muted">{t("Bei einem Problem das Protokoll speichern und uns schicken, z. B. als Anhang an ein GitHub-Issue.")}</p>
+          <p class="small muted">{t("„Diagnose kopieren“ direkt nach einem Fehler: kopiert den Zustand des Telefons und das Protokoll der letzten 15 Minuten, zum Einfügen in ein Issue.")}</p>
           <div class="buttons">
+            <button onclick={copyDiagnosis}><Icon name="list" size={18} /> {t("Diagnose kopieren")}</button>
             <button onclick={exportLog}><Icon name="folder" size={18} /> {t("Protokoll speichern …")}</button>
             <button onclick={openLogDir}>{t("Ordner öffnen")}</button>
           </div>

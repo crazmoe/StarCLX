@@ -755,7 +755,19 @@ async fn watch(
     for s in initial {
         apply_state(&mut states, s);
     }
-    tracing::debug!(?states, "Präsenz Anfangsstand");
+    if tracing::enabled!(tracing::Level::DEBUG) {
+        for (id, st) in &states {
+            let who = crate::names::label(hub, id).await;
+            tracing::debug!(
+                %who,
+                telefon = st.telephony,
+                dnd = st.dnd,
+                chat = st.chat,
+                umleitung = st.redirect,
+                "Präsenz Anfangsstand"
+            );
+        }
+    }
     let _ = updates.send(states.clone());
     let mut stream = match events.await {
         Ok(r) => r?.into_inner(),
@@ -766,7 +778,7 @@ async fn watch(
         }
     };
     while let Some(ev) = stream.message().await? {
-        tracing::debug!(?ev, "Präsenz-Ereignis");
+        log_presence_event(hub, &ev).await;
         let user = |id: Option<v1::types::UserId>| id.map(|i| i.id).unwrap_or_default();
         match ev.presence_event {
             Some(E::PresenceStateSubscribed(s)) => {
@@ -806,6 +818,53 @@ async fn watch(
         let _ = updates.send(states.clone());
     }
     Ok(())
+}
+
+/// Präsenz-Ereignis lesbar protokollieren: wer (Name, Nummer, „ich“) und
+/// was sich geändert hat. Der eigene Telefonstatus steht auch ohne
+/// ausführliches Protokoll darin.
+async fn log_presence_event(hub: &OneHub, ev: &v1::presence::PresenceEventResponse) {
+    use v1::presence::presence_event_response::PresenceEvent as E;
+    let user =
+        |id: &Option<v1::types::UserId>| id.as_ref().map(|i| i.id.clone()).unwrap_or_default();
+    let (id, what, value): (String, &str, String) = match &ev.presence_event {
+        Some(E::TelephonyStateChanged(t)) => {
+            use v1::presence::telephony_state_changed_event::Target;
+            let id = match &t.target {
+                Some(Target::UserId(id)) => id.id.clone(),
+                Some(Target::GroupId(id)) => id.id.clone(),
+                None => String::new(),
+            };
+            (id, "telefon", telephony(t.telephony_state).to_owned())
+        }
+        Some(E::DoNotDisturbStatusChanged(d)) => {
+            (user(&d.user_id), "dnd", d.dnd_enabled.to_string())
+        }
+        Some(E::ChatStateChanged(c)) => (user(&c.user_id), "chat", chat(c.chat_state).to_owned()),
+        Some(E::RedirectStatusChanged(r)) => {
+            use v1::presence::redirect_status_changed_event::Target;
+            let id = match &r.target {
+                Some(Target::UserId(id)) => id.id.clone(),
+                Some(Target::GroupId(id)) => id.id.clone(),
+                None => String::new(),
+            };
+            (id, "umleitung", r.redirect_enabled.to_string())
+        }
+        _ => {
+            tracing::debug!(?ev, "Präsenz-Ereignis");
+            return;
+        }
+    };
+    let me = crate::names::is_me(&id);
+    if !me && !tracing::enabled!(tracing::Level::DEBUG) {
+        return;
+    }
+    let who = crate::names::label(hub, &id).await;
+    if me && what != "chat" {
+        tracing::info!(%who, what, %value, "Eigener Status geändert");
+    } else {
+        tracing::debug!(%who, what, %value, "Präsenz-Ereignis");
+    }
 }
 
 pub async fn set_dnd(hub: &OneHub, enabled: bool) -> sf_onehub::Result<()> {
