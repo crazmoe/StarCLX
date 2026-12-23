@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.3.7 – 2026-12-23
+
+- Neu unter Einstellungen → Protokoll: „Diagnose kopieren“. Kopiert Version, System, Anlage, angemeldeten Benutzer, Zustand des Softphones, alle eigenen Telefone (mit primärem Telefon), den eigenen Status bei der Anlage und das Protokoll der letzten 15 Minuten (höchstens 2000 Zeilen) in die Zwischenablage, zum Einfügen in ein GitHub-Issue
+- Protokoll: Benutzer stehen mit Name, Nummer und Kurz-ID statt nur mit der ID darin, der eigene als „ich“. So sieht man, ob eine Statusmeldung einen selbst oder einen Kollegen betrifft. Die Anmeldung nennt den eigenen Benutzer, Änderungen am eigenen Status stehen auch ohne ausführliches Protokoll darin
+- Protokoll: Jeder Wählversuch steht darin, mit dem Telefon, über das gewählt wird, dem Zustand des Softphones und der Antwort der Anlage. Ruft die Anlage das Softphone danach nicht an, steht auch das als Warnung darin (#247)
+
 ## 2.3.6 – 2026-12-17
 
 - Softphone: Scheitert das regelmässige Neu-Anmelden des Softphones bei der Anlage (z. B. nach rund 54 Minuten an einer STARFACE Cloud, #247), startet StarCLX das Softphone selbst neu, mit frischen Zugangsdaten, frisch aufgelöster Adresse und neuer Zertifikatsprüfung. Vorher blieb es abgemeldet: Anrufe klingelten nicht und Wählen tat nichts, bis man sich ab- und wieder anmeldete. Wartezeit 15 s, danach länger (höchstens 5 Minuten); während eines Gesprächs erst danach

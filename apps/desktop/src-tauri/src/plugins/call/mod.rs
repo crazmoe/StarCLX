@@ -520,6 +520,15 @@ pub async fn phone_dial(
     // Die Anlage ruft zuerst das primäre Telefon an.
     crate::instances::ensure_free()?;
     let via = dial_phone_id(&app).await;
+    {
+        let status = state.status.lock().unwrap();
+        tracing::info!(
+            primary = via.as_deref().unwrap_or("-"),
+            softphone = %status.state,
+            detail = %status.detail,
+            "Wählen angefordert"
+        );
+    }
     with_phone(&state, async |p| {
         // Läuft schon ein Gespräch an diesem Telefon, wird daraus eine
         // Rückfrage (wie im Windows-Client); so lässt sie sich vermitteln.
@@ -725,4 +734,80 @@ async fn restart_phone(app: &AppHandle) {
         let app = app.clone();
         tauri::async_runtime::spawn(async move { start_phone(app, hub, host).await });
     }
+}
+
+/// Zustand des Telefons für „Diagnose kopieren“: Softphone, primäres
+/// Telefon, eigene Telefone und eigener Status, wie die Anlage sie sieht
+pub async fn diagnosis(app: &AppHandle) -> Vec<String> {
+    let mut out = Vec::new();
+    let (state, detail, calls) = {
+        let s = app.state::<CallState>().status.lock().unwrap().clone();
+        (s.state, s.detail, s.calls.len())
+    };
+    out.push(format!(
+        "Softphone: {} {}",
+        if state.is_empty() { "off" } else { &state },
+        detail
+    ));
+    out.push(format!("Laufende Gespräche: {calls}"));
+    out.push(format!(
+        "Softphone eingeschaltet: {}",
+        settings::load(app).prefs.softphone
+    ));
+    let own = softphone_id(app).await;
+    out.push(format!(
+        "Eigenes Softphone: {}",
+        own.as_deref().unwrap_or("-")
+    ));
+    let Ok(hub) = crate::hub(&app.state::<AppState>()).await else {
+        out.push("Nicht angemeldet".into());
+        return out;
+    };
+    match tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        sf_core::account::phones(&hub),
+    )
+    .await
+    {
+        Ok(Ok(list)) => {
+            for p in list {
+                out.push(format!(
+                    "Telefon: {} [{}]{}{}",
+                    p.name,
+                    p.id,
+                    if p.primary { " (primär)" } else { "" },
+                    if Some(&p.id) == own.as_ref() {
+                        " (dieses Softphone)"
+                    } else {
+                        ""
+                    }
+                ));
+            }
+        }
+        Ok(Err(e)) => out.push(format!("Telefone nicht abrufbar: {e}")),
+        Err(_) => out.push("Telefone nicht abrufbar: keine Antwort".into()),
+    }
+    let me = app
+        .state::<AppState>()
+        .session
+        .lock()
+        .await
+        .as_ref()
+        .map(|s| s.info().user_id.clone())
+        .unwrap_or_default();
+    match tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        sf_core::fkeys::current_state(&hub, &me),
+    )
+    .await
+    {
+        Ok(Ok(Some(s))) => out.push(format!(
+            "Eigener Status: Telefon {}, Nicht stören {}, Chat {}, Umleitung {}",
+            s.telephony, s.dnd, s.chat, s.redirect
+        )),
+        Ok(Ok(None)) => out.push("Eigener Status: unbekannt".into()),
+        Ok(Err(e)) => out.push(format!("Eigener Status nicht abrufbar: {e}")),
+        Err(_) => out.push("Eigener Status nicht abrufbar: keine Antwort".into()),
+    }
+    out
 }

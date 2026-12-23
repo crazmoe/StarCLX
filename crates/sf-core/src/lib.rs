@@ -17,6 +17,7 @@ pub mod fkeys;
 pub mod group;
 pub mod journal;
 pub mod module;
+pub mod names;
 pub mod phone;
 pub mod profile;
 pub mod queue;
@@ -143,7 +144,14 @@ impl Session {
             .into_inner()
             .user;
         let user = user.unwrap_or_default();
-        let user_id = user.user_id.map(|u| u.id).unwrap_or_default();
+        names::set_me(&user);
+        let user_id = user.user_id.clone().map(|u| u.id).unwrap_or_default();
+        tracing::info!(
+            user = %names::label_cached(&user_id),
+            user_id = %user_id,
+            server_version = %server_version,
+            "Angemeldet"
+        );
         let key = account_key(server, &user_id);
 
         // Ohne Schlüsselbund (kein gnome-keyring/KWallet) trotzdem anmelden,

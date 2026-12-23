@@ -354,3 +354,100 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
+
+/// UTC-Zeitstempel wie im Protokoll (`2026-12-23T08:11:54`), `secs` nach 1970
+fn utc_stamp(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    // Kalenderdatum aus Tagen seit 1970 (H. Hinnant, civil_from_days)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
+}
+
+/// Protokollzeilen der letzten `minutes` Minuten (höchstens `max` Zeilen),
+/// aus der vorigen und der aktuellen Datei. Zeilen ohne Zeitstempel
+/// (Fortsetzungen) gehören zur Zeile davor.
+fn recent(dir: &Path, minutes: u64, max: usize) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or_default();
+    let cutoff = utc_stamp(now.saturating_sub(minutes * 60));
+    let _sink = sink();
+    let mut text = std::fs::read_to_string(dir.join(PREVIOUS)).unwrap_or_default();
+    text.push_str(&std::fs::read_to_string(dir.join(FILE)).unwrap_or_default());
+    let mut keep = false;
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|l| {
+            if l.len() >= 19 && l.as_bytes()[10] == b'T' && l.as_bytes()[4] == b'-' {
+                keep = l[..19] >= *cutoff;
+            }
+            keep
+        })
+        .collect();
+    lines[lines.len().saturating_sub(max)..].join("\n")
+}
+
+/// Text für „Diagnose kopieren“: Version, System, Anmeldung, Zustand des
+/// Telefons und die letzten Protokollzeilen, zum Einfügen in ein Issue
+#[tauri::command]
+pub async fn log_diagnosis(app: AppHandle) -> Result<String, String> {
+    let dir = dir(&app)?;
+    let mut out = vec![
+        format!("StarCLX {} – Diagnose", env!("CARGO_PKG_VERSION")),
+        system_info(),
+        String::new(),
+    ];
+    {
+        let state = app.state::<crate::AppState>();
+        let session = state.session.lock().await;
+        match session.as_ref() {
+            Some(s) => {
+                let info = s.info();
+                out.push(format!(
+                    "Anlage: {} (Version {}, Cloud {})",
+                    info.server, info.server_version, info.cloud
+                ));
+                out.push(format!(
+                    "Angemeldet als: {}",
+                    sf_core::names::label_cached(&info.user_id)
+                ));
+            }
+            None => out.push("Nicht angemeldet".into()),
+        }
+    }
+    out.extend(crate::plugins::call::diagnosis(&app).await);
+    out.push(String::new());
+    out.push("Protokoll der letzten 15 Minuten:".into());
+    let tail = tauri::async_runtime::spawn_blocking(move || recent(&dir, 15, 2000))
+        .await
+        .map_err(|e| e.to_string())?;
+    out.push(tail);
+    Ok(format!("```text\n{}\n```\n", out.join("\n")))
+}
+
+#[cfg(test)]
+mod diagnosis_tests {
+    use super::utc_stamp;
+
+    #[test]
+    fn stamps_like_the_log() {
+        assert_eq!(utc_stamp(0), "1970-01-01T00:00:00");
+        assert_eq!(utc_stamp(1_798_026_714), "2026-12-23T11:51:54");
+        assert_eq!(utc_stamp(951_782_400), "2000-02-29T00:00:00");
+    }
+}
