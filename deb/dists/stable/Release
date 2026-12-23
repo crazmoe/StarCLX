@@ -1,0 +1,23 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Wed, 23 Dec 2026 12:55:20 +0000
+Label: StarCLX
+Origin: StarCLX
+Suite: stable
+MD5Sum:
+ c47df5e922c024e44ffaf0b3ccff4e6c              138 Release
+ 98c537cd2776ed91930e59952f6b8c13             2739 main/binary-amd64/Packages
+ 2bf95bbed7337017cde78fb32d7b789e             1027 main/binary-amd64/Packages.gz
+SHA1:
+ 308af1e1aaad24bc412638f9b63540d2ccb44b26              138 Release
+ a1f8022c3141a4087737834acaaa1f0ce5fec088             2739 main/binary-amd64/Packages
+ 8bc3a4ca91f1a36adc3b21c5abb660999a1aafe1             1027 main/binary-amd64/Packages.gz
+SHA256:
+ c909896d700e82db26ea83a4e0ce40ded358ece41f4dff642f7e6662260b8dda              138 Release
+ 4be7559459caec2bc207a2c586a76f5236f88a051ce670953f4539e0dfe50fc7             2739 main/binary-amd64/Packages
+ 1f3ea3a923bbe6374233eb354969f63518b08a819fd997eade42ad67e6e370a0             1027 main/binary-amd64/Packages.gz
+SHA512:
+ 9c6b2c56600b08306b3c0fcebfa45b675b5a8827e39869cf54fc37d28275a21ed6450575fc79b692d300fbb0c65ae9abd6e631a996a2722fcd3f86ef51c958d0              138 Release
+ 1b7158c9e3293c0e2b8a5f180ae483682f8179673b0a9b1886245f24ac198fc8ac9bb5a80b01841bf3576cf77d1930700f09bfa9b3bfbe4915313d177a4eb9a0             2739 main/binary-amd64/Packages
+ a0c56e142f1cbd736b07f59271398d3ec8bb8abc6feacabc76b8dd1ef5444032d197a768ed8d80ea8d46f6ddde9ccc0521b7e75868a81a004fe1ba37f5f6be81             1027 main/binary-amd64/Packages.gz
