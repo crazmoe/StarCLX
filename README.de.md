@@ -309,3 +309,5 @@ Texte der Oberfläche laufen über `t()` (deutscher Text als Schlüssel); Übers
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
+
+Datenschutz: [PRIVACY.md](PRIVACY.md) (welche Daten StarCLX speichert und wohin es sie sendet).

@@ -4,6 +4,7 @@ PackageIdentifier: crazmoe.StarCLX
 PackageVersion: 2.1.0
 PackageLocale: en-US
 Publisher: crazmoe
+PrivacyUrl: https://github.com/crazmoe/StarCLX/blob/main/PRIVACY.md#english
 PackageName: StarCLX
 License: MIT
 ShortDescription: Free client for STARFACE phone systems
