@@ -298,3 +298,5 @@ UI strings go through `t()` (the German text is the key); translations live in
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+Privacy: [PRIVACY.md](PRIVACY.md#english) (what data StarCLX stores and where it sends it).
